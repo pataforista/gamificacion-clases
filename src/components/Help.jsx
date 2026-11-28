@@ -234,8 +234,8 @@ const Help = () => {
         </p>
         <button
           type="button"
-          className="btn"
-          style={{ marginBottom: '1rem' }}
+          className="btn ge-329a9c"
+          
           onClick={() => window.dispatchEvent(new Event('abrir-bienvenida'))}
         >
           Ver la bienvenida otra vez

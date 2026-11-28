@@ -11,7 +11,6 @@ gsap.registerPlugin(ScrollTrigger, GSAPSplitText, useGSAP);
 const Shuffle = ({
     text,
     className = '',
-    style = {},
     shuffleDirection = 'right',
     duration = 0.35,
     maxDelay = 0,
@@ -382,12 +381,11 @@ const Shuffle = ({
         }
     );
 
-    const commonStyle = useMemo(() => ({ textAlign, ...style }), [textAlign, style]);
 
-    const classes = useMemo(() => `shuffle-parent ${ready ? 'is-ready' : ''} ${className}`, [ready, className]);
+    const classes = useMemo(() => `shuffle-parent shuffle-${textAlign} ${ready ? 'is-ready' : ''} ${className}`, [ready, className, textAlign]);
 
     const Tag = tag || 'p';
-    return React.createElement(Tag, { ref, className: classes, style: commonStyle }, text);
+    return React.createElement(Tag, { ref, className: classes }, text);
 };
 
 export default Shuffle;

@@ -401,7 +401,7 @@ const App = () => {
                 hidden={id !== activeTab}
                 aria-hidden={id !== activeTab}
               >
-                <Suspense fallback={<div className="card pulse" style={{ textAlign: 'center', padding: '2rem' }}>Cargando…</div>}>
+                <Suspense fallback={<div className="card pulse ge-eecc41" >Cargando…</div>}>
                   {renderModule(id, id === activeTab)}
                 </Suspense>
               </section>

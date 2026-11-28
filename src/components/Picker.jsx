@@ -124,9 +124,9 @@ const Picker = ({ onItemsChange, items = [] }) => {
         <div className="grid">
             <div className="card card-main">
                 <h2>Sorteo de participación</h2>
-                <p className="muted" style={{ marginBottom: '1rem' }}>Ingresa los nombres de los alumnos o equipos para rifar turnos de forma justa.</p>
+                <p className="muted ge-329a9c" >Ingresa los nombres de los alumnos o equipos para rifar turnos de forma justa.</p>
                 
-                <div className="row" style={{ marginBottom: '1rem' }}>
+                <div className="row ge-329a9c" >
                     <button className="btn" onClick={() => {
                         const demoNames = ['Ana García', 'Luis Pérez', 'María Rodríguez', 'Juan C.', 'Elena S.', 'Dr. House'];
                         setInputText(demoNames.join('\n'));
@@ -152,8 +152,7 @@ const Picker = ({ onItemsChange, items = [] }) => {
                     aria-label="Lista de alumnos o equipos"
                     value={inputText}
                     onChange={handleTextChange}
-                    rows={6}
-                    style={{ width: '100%', marginTop: '10px' }}
+                    rows={6} className="ge-5a91f7" 
                 />
 
                 <div className="absent-box">
@@ -192,15 +191,15 @@ const Picker = ({ onItemsChange, items = [] }) => {
                     <button className="btn" onClick={() => setHistory([])} disabled={history.length === 0}>Limpiar historial</button>
                 </div>
 
-                <div className="out" style={{ minHeight: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="out ge-6036d8" >
                     {result ? (
                         <Shuffle
                             text={result}
                             key={result}
                             shuffleTimes={5}
                             duration={0.5}
-                            className="win-text"
-                            style={{ fontSize: '48px', fontWeight: 900 }}
+                            className="win-text ge-2f8df1"
+                            
                         />
                     ) : "—"}
                 </div>
@@ -208,15 +207,14 @@ const Picker = ({ onItemsChange, items = [] }) => {
 
             <div className="card card-quiet">
                 <h2>Mis listas de clase</h2>
-                <p className="muted" style={{ marginBottom: '1rem' }}>Guarda varias listas (grupos) y cámbialas con un clic. Se guardan en este dispositivo.</p>
-                <div className="row" style={{ gap: '8px' }}>
+                <p className="muted ge-329a9c" >Guarda varias listas (grupos) y cámbialas con un clic. Se guardan en este dispositivo.</p>
+                <div className="row ge-c5f535" >
                     <input
                         type="text"
                         aria-label="Nombre de la lista"
                         value={rosterName}
                         onChange={e => setRosterName(e.target.value)}
-                        placeholder="Nombre de la lista (ej. 2° A)"
-                        style={{ flex: 1 }}
+                        placeholder="Nombre de la lista (ej. 2° A)" className="ge-d2dc0a" 
                     />
                     <button className="btn" onClick={saveRoster}><Save size={16} aria-hidden /> Guardar actual</button>
                 </div>
@@ -224,12 +222,12 @@ const Picker = ({ onItemsChange, items = [] }) => {
                 {savedRosters.length === 0 ? (
                     <div className="smallout">Aún no has guardado listas. Escribe nombres arriba y pulsa "Guardar actual".</div>
                 ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div className="ge-60496a" >
                         {savedRosters.map(r => (
-                            <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: 'var(--bg-secondary)', border: '2px solid var(--line)', borderRadius: '12px' }}>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                    <div style={{ fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</div>
-                                    <div className="muted" style={{ fontSize: '0.75rem' }}>{r.items.length} alumno(s)</div>
+                            <div key={r.id} className="ge-9363df" >
+                                <div className="ge-694287" >
+                                    <div className="ge-09a651" >{r.name}</div>
+                                    <div className="muted ge-199b58" >{r.items.length} alumno(s)</div>
                                 </div>
                                 <button className="btn btn-sm good" onClick={() => loadRoster(r)}>Cargar</button>
                                 <button className="btn btn-sm danger" onClick={() => deleteRoster(r)} title="Borrar lista" aria-label={`Borrar ${r.name}`}><Trash2 size={16} aria-hidden /></button>
@@ -239,9 +237,9 @@ const Picker = ({ onItemsChange, items = [] }) => {
                 )}
             </div>
 
-            <div className="card" style={{ display: 'flex', flexDirection: 'column', height: '400px' }}>
+            <div className="card ge-4a0bf3" >
                 <h2>Historial reciente</h2>
-                <div style={{ flex: 1, overflow: 'hidden' }}>
+                <div className="ge-14d95c" >
                     {history.length > 0 ? (
                         <AnimatedList
                             items={history}
@@ -254,15 +252,15 @@ const Picker = ({ onItemsChange, items = [] }) => {
                 </div>
             </div>
 
-            <div className="card card-quiet" style={{ gridColumn: '1 / -1' }}>
-                <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h2 style={{ margin: 0 }}>Participación</h2>
+            <div className="card card-quiet ge-493b1c" >
+                <div className="row ge-7e5ee0" >
+                    <h2 className="ge-1c244e" >Participación</h2>
                     <div className="row">
                         <button className="btn" onClick={exportarParticipacion} disabled={filasPart.length === 0}><Download size={16} aria-hidden /> Descargar CSV</button>
                         <button className="btn danger" onClick={borrarParticipacion} disabled={filasPart.length === 0}>Borrar registro</button>
                     </div>
                 </div>
-                <p className="muted" style={{ margin: '0.5rem 0 1rem' }}>
+                <p className="muted ge-137d30" >
                     Cuántas veces salió cada alumno en el sorteo y en la trivia, y cuántos aciertos y fallos tuvo.
                 </p>
                 {filasPart.length === 0 ? (

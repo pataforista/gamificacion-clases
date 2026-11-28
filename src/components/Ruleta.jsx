@@ -227,28 +227,28 @@ const Ruleta = ({ items = [] }) => {
 
   return (
     <div className="grid">
-      <div ref={fsRef} className="card card-main fs-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
-        <div className="row" style={{ width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ margin: 0 }}>Ruleta de decisiones</h2>
+      <div ref={fsRef} className="card card-main fs-card ge-f5c308" >
+        <div className="row ge-a7f831" >
+          <h2 className="ge-1c244e" >Ruleta de decisiones</h2>
           <button className="btn btn-sm" onClick={toggleFullscreen}>
             {isFullscreen ? <><Minimize2 size={16} aria-hidden /> Salir</> : <><Maximize2 size={16} aria-hidden /> Proyector</>}
           </button>
         </div>
-        <p className="muted" style={{ marginBottom: '1rem' }}>Gira la ruleta para elegir un tema, una actividad o un estudiante al azar.</p>
+        <p className="muted ge-329a9c" >Gira la ruleta para elegir un tema, una actividad o un estudiante al azar.</p>
 
         <canvas
           ref={canvasRef}
+          className={`wheel${spinning ? ' is-spinning' : ''}`}
           width={720}
           height={720}
           aria-label="Ruleta"
-          style={{ cursor: spinning ? 'wait' : 'pointer', width: 'min(100%, 440px)', height: 'auto', aspectRatio: '1' }}
           onClick={spin}
         />
 
-        <div className="divider" style={{ width: '100%', margin: '1rem 0' }} />
+        <div className="divider ge-4880b9"  />
 
-        <div className="row" style={{ justifyContent: 'center', width: '100%' }}>
-          <button className="btn primary" onClick={spin} disabled={spinning} style={{ flex: 1 }}>
+        <div className="row ge-a82761" >
+          <button className="btn primary ge-d2dc0a" onClick={spin} disabled={spinning} >
             {spinning ? 'Girando…' : '¡Girar!'}
           </button>
           <button className="btn" onClick={() => setWinner(null)}>
@@ -260,33 +260,15 @@ const Ruleta = ({ items = [] }) => {
           {winner && (
             <motion.div
               key="winner-modal"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: [1, 1.2, 1], opacity: 1 }}
-              exit={{ scale: 0, opacity: 0 }}
+              // Centrado con motion (x/y), para que la animación de escala no lo pise.
+              initial={{ scale: 0, opacity: 0, x: '-50%', y: '-50%' }}
+              animate={{ scale: [1, 1.2, 1], opacity: 1, x: '-50%', y: '-50%' }}
+              exit={{ scale: 0, opacity: 0, x: '-50%', y: '-50%' }}
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
-              style={{
-                position: 'absolute',
-                top: '50%',
-                left: '50%',
-                // motion compone su propio transform (scale): el centrado va en x/y
-                // para que no lo pise.
-                x: '-50%',
-                y: '-50%',
-                background: 'var(--bg)',
-                color: 'var(--text)',
-                padding: '2rem 3rem',
-                borderRadius: '30px',
-                border: '5px solid var(--primary)',
-                boxShadow: '0 0 50px var(--primary)',
-                zIndex: 10,
-                textAlign: 'center',
-                minWidth: 'min(280px, 90vw)',
-                maxWidth: 'calc(100vw - 2rem)',
-                pointerEvents: 'auto'
-              }}
+              className="winner-modal"
             >
-              <div style={{ fontSize: '1rem', fontWeight: 900, textTransform: 'uppercase' }}>¡Eso cuate, el ganador es!</div>
-              <div style={{ fontSize: '2.5rem', fontWeight: 900, margin: '10px 0' }}>{winner}</div>
+              <div className="ge-5a6eb7" >¡Eso cuate, el ganador es!</div>
+              <div className="ge-8b01c5" >{winner}</div>
               <button className="btn primary" onClick={() => setWinner(null)}>¡Dale!</button>
             </motion.div>
           )}
@@ -294,8 +276,8 @@ const Ruleta = ({ items = [] }) => {
       </div>
 
       <div className="card card-quiet">
-        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ margin: 0 }}>Opciones ({options.length})</h2>
+        <div className="row ge-7e5ee0" >
+          <h2 className="ge-1c244e" >Opciones ({options.length})</h2>
           {/* La ruleta copia la lista del Sorteo sólo al abrirse; si después se
               carga otro grupo, este botón la vuelve a traer. */}
           <button
@@ -310,27 +292,26 @@ const Ruleta = ({ items = [] }) => {
             Usar lista del Sorteo
           </button>
         </div>
-        <label style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>Una opción por línea</label>
+        <label className="ge-7f656b" >Una opción por línea</label>
         <textarea
           aria-label="Opciones de la ruleta"
           value={inputText}
           onChange={handleTextChange}
           disabled={spinning}
           rows={10}
-          placeholder="Escribe las opciones aquí&#10;Opción A&#10;Opción B&#10;Opción C"
-          style={{ width: '100%', marginTop: '0.5rem' }}
+          placeholder="Escribe las opciones aquí&#10;Opción A&#10;Opción B&#10;Opción C" className="ge-bbf9e0" 
         />
 
         {history.length > 0 && (
           <>
             <div className="divider" />
             <h2>Historial</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+            <div className="ge-a21e0f" >
               {history.map((h, i) => (
                 <div
                   key={i}
-                  className="smallout"
-                  style={{ display: 'flex', justifyContent: 'space-between' }}
+                  className="smallout ge-38d71a"
+                  
                 >
                   <span>{h}</span>
                   <span className="muted">#{i + 1}</span>

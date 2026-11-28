@@ -158,8 +158,8 @@ const LiveClass = ({ pickerItems = [] }) => {
                         </div>
                     </div>
                 ) : (
-                    <div style={{ textAlign: 'center' }}>
-                        <div className="out" style={{ color: 'var(--error)' }}>{localTimer}s</div>
+                    <div className="ge-7023da" >
+                        <div className="out ge-73ca01" >{localTimer}s</div>
                         <button className="btn danger" onClick={stopRedCode}>Detener código rojo</button>
                     </div>
                 )}
@@ -168,7 +168,7 @@ const LiveClass = ({ pickerItems = [] }) => {
             {/* SORTEO RÁPIDO */}
             <div className="card">
                 <h2>Siguiente turno</h2>
-                <div className="out" style={{ fontSize: 'var(--fs-xl)', minHeight: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="out ge-4ee3f3" >
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={lastWinner}
@@ -180,7 +180,7 @@ const LiveClass = ({ pickerItems = [] }) => {
                         </motion.div>
                     </AnimatePresence>
                 </div>
-                <button className="btn primary" style={{ width: '100%', padding: '1rem' }} onClick={quickPick}>
+                <button className="btn primary ge-640e73"  onClick={quickPick}>
                     <Shuffle size={18} aria-hidden /> Sortear ahora
                 </button>
             </div>
@@ -188,10 +188,10 @@ const LiveClass = ({ pickerItems = [] }) => {
             {/* DADOS RÁPIDOS */}
             <div className="card">
                 <h2>Dados rápidos</h2>
-                <div className="out" style={{ fontSize: 'var(--fs-xl)', minHeight: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
+                <div className="out ge-2cc321" >
                     {quickResult ? (
                         <>
-                            <div style={{ fontSize: 'var(--fs-base)', color: 'var(--muted)' }}>{quickResult.formula}</div>
+                            <div className="ge-8a02d3" >{quickResult.formula}</div>
                             <div>{quickResult.total}</div>
                         </>
                     ) : <span className="empty-hint">Elige un dado</span>}

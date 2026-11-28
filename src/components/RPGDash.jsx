@@ -244,32 +244,31 @@ const RPGDash = ({ theme, updateTheme }) => {
             </div>
             <div className="grid rpg-grid">
                 <div className="card card-main rpg-rank">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div className="ge-3607c3" >
                         <h2>Jerarquía</h2>
                         <select
                             aria-label="Modo de jerarquía"
-                            className="pill" 
+                            className="pill ge-30ae46" 
                             value={mode} 
                             onChange={(e) => updateState({ rpgMode: e.target.value })}
-                            style={{ backgroundColor: 'var(--bg)', border: '2px solid var(--line)', padding: '2px 2rem 2px 10px', minHeight: '36px' }}
+                            
                         >
                             <option value="medical">🩺 Médico</option>
                             <option value="general">🎓 General</option>
                         </select>
                     </div>
-                    <p className="muted" style={{ marginBottom: '1rem' }}>Sigue tu evolución {mode === 'medical' ? 'profesional' : 'académica'} y acumula experiencia.</p>
-                    <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                    <p className="muted ge-329a9c" >Sigue tu evolución {mode === 'medical' ? 'profesional' : 'académica'} y acumula experiencia.</p>
+                    <div className="row ge-7e5ee0" >
                         <div>
                             <motion.div 
                                 key={getRank(state.xp)}
                                 initial={{ scale: 0.8, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--primary)', letterSpacing: '-0.02em' }}
+                                animate={{ scale: 1, opacity: 1 }} className="ge-172c90" 
                             >
                                 {getRank(state.xp)}
                             </motion.div>
                             {getNextRankInfo(state.xp) && (
-                                <div className="muted" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                                <div className="muted ge-6c2634" >
                                     Próximo: {getNextRankInfo(state.xp).next} (Faltan {getNextRankInfo(state.xp).needed} XP)
                                 </div>
                             )}
@@ -331,10 +330,6 @@ const RPGDash = ({ theme, updateTheme }) => {
                                 className={`badge ${state.badges.includes(b.id) ? 'unlocked' : ''}`}
                                 onClick={() => toggleBadge(b.id)}
                                 title={b.detail}
-                                style={{ 
-                                    position: 'relative',
-                                    animation: state.badges.includes(b.id) ? 'badge-spin 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards' : 'none'
-                                }}
                             >
                                 <span className="badge-icon" aria-hidden>{b.icon}</span>
                                 <div className="badge-name">{mode === 'medical' ? b.name : b.nameGen}</div>
@@ -342,7 +337,7 @@ const RPGDash = ({ theme, updateTheme }) => {
                             </motion.button>
                         ))}
                     </motion.div>
-                    <div className="muted" style={{ marginTop: '1rem', textAlign: 'center', fontSize: '0.85rem' }}>
+                    <div className="muted ge-59224e" >
                         {state.badges.length} / {BADGES.length} logros desbloqueados
                     </div>
                 </div>
@@ -351,10 +346,10 @@ const RPGDash = ({ theme, updateTheme }) => {
                     <h2>Respaldo de datos</h2>
                     <div className="rpg-backup-body">
                     <div className="smallout">Respalda o restaura todo (progreso, alumnos, títulos y tema) en un archivo. Ideal para pasar del proyector a tu celular sin nube.</div>
-                    <div className="row" style={{ flexWrap: 'wrap' }}>
+                    <div className="row ge-a18642" >
                         <button className="btn" onClick={exportData}><Download size={16} aria-hidden /> Exportar respaldo</button>
-                        <input type="file" accept=".json,application/json" onChange={importData} style={{ display: 'none' }} id="rpg-import-input" />
-                        <label htmlFor="rpg-import-input" className="btn" style={{ cursor: 'pointer' }}><Upload size={16} aria-hidden /> Importar respaldo</label>
+                        <input type="file" accept=".json,application/json" onChange={importData} className="ge-9c7663"  id="rpg-import-input" />
+                        <label htmlFor="rpg-import-input" className="btn ge-265908" ><Upload size={16} aria-hidden /> Importar respaldo</label>
                         <button className="btn danger" onClick={handleReset}><RotateCcw size={16} aria-hidden /> Reiniciar progreso</button>
                     </div>
                     </div>
@@ -368,7 +363,7 @@ const RPGDash = ({ theme, updateTheme }) => {
                         <div className="promotion-badge">🎓</div>
                         <div className="promotion-title">¡SUBIDA DE NIVEL!</div>
                         <div className="promotion-rank">{promotion}</div>
-                        <div className="smallout" style={{ background: 'transparent' }}>Tu prestigio {mode === 'medical' ? 'médico' : 'académico'} ha crecido.</div>
+                        <div className="smallout ge-0c8bc5" >Tu prestigio {mode === 'medical' ? 'médico' : 'académico'} ha crecido.</div>
                     </div>
                 </div>
             )}

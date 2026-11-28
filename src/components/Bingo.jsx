@@ -79,22 +79,21 @@ const Bingo = () => {
   return (
     <div className="grid">
       {/* Left: caller panel */}
-      <div ref={fsRef} className="card card-main fs-card" style={{ display: 'flex', flexDirection: 'column' }}>
-        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ margin: 0 }}>Bingo — Cantador</h2>
+      <div ref={fsRef} className="card card-main fs-card ge-ad67f1" >
+        <div className="row ge-7e5ee0" >
+          <h2 className="ge-1c244e" >Bingo — Cantador</h2>
           <button className="btn btn-sm" onClick={toggleFullscreen}>
             {isFullscreen ? <><Minimize2 size={16} aria-hidden /> Salir</> : <><Maximize2 size={16} aria-hidden /> Proyector</>}
           </button>
         </div>
-        <p className="muted" style={{ marginBottom: '1rem' }}>Genera números al azar sin repeticiones para dinámicas de bingo en clase.</p>
+        <p className="muted ge-329a9c" >Genera números al azar sin repeticiones para dinámicas de bingo en clase.</p>
 
-        <div className="row" style={{ marginBottom: '1rem' }}>
-          <span style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>Rango:</span>
+        <div className="row ge-329a9c" >
+          <span className="ge-29a5da" >Rango:</span>
           {RANGES.map(r => (
             <button
               key={r}
-              className={`btn${maxNum === r ? ' primary' : ''}`}
-              style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem' }}
+              className={`btn range-btn${maxNum === r ? ' primary' : ''}`}
               onClick={() => { reset(); setMaxNum(r); }}
             >
               1–{r}
@@ -104,14 +103,7 @@ const Bingo = () => {
 
         <div className="divider" />
 
-        <div
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: '160px',
-          }}
+        <div className="ge-dcfb33" 
         >
           <AnimatePresence mode="wait">
             <motion.div
@@ -127,14 +119,7 @@ const Bingo = () => {
                 type: "spring",
                 repeat: rolling ? Infinity : 0
               }}
-              className="mono bingo-number"
-              style={{
-                fontSize: 'clamp(5rem, 18vw, 8rem)',
-                fontWeight: 900,
-                color: rolling ? 'var(--primary)' : (current ? 'var(--secondary)' : 'var(--muted)'),
-                textShadow: 'none',
-                userSelect: 'none',
-              }}
+              className={`mono bingo-number${rolling ? ' is-rolling' : current ? ' is-current' : ''}`}
             >
               {current ?? '—'}
             </motion.div>
@@ -143,12 +128,12 @@ const Bingo = () => {
 
         <div className="divider" />
 
-        <div className="row" style={{ justifyContent: 'center' }}>
+        <div className="row ge-541ffc" >
           <button
-            className="btn primary"
+            className="btn primary ge-bbc88c"
             onClick={draw}
             disabled={rolling || done}
-            style={{ flex: 1, padding: '0.8rem' }}
+            
           >
             {done ? '¡Todos sacados!' : rolling ? 'Sacando…' : 'Sacar número'}
           </button>
@@ -158,18 +143,17 @@ const Bingo = () => {
         </div>
 
         <div
-          className="smallout"
-          style={{ marginTop: '1rem', textAlign: 'center' }}
+          className="smallout ge-ec8d81"
+          
         >
           {called.length} de {maxNum} números sacados &nbsp;·&nbsp;
-          <span style={{ color: 'var(--text)', fontWeight: 700 }}>{remaining.length} restantes</span>
+          <span className="ge-3c6cda" >{remaining.length} restantes</span>
         </div>
 
         {/* Progress bar */}
-        <div className="health-container" style={{ marginTop: '0.75rem' }}>
+        <div className="health-container ge-d93e55" >
           <div
-            className="health-bar"
-            style={{ width: `${(called.length / maxNum) * 100}%` }}
+            className={`health-bar pct-${Math.round((called.length / maxNum) * 100)}`}
           />
           <div className="health-text">
             {Math.round((called.length / maxNum) * 100)}%
@@ -180,14 +164,7 @@ const Bingo = () => {
       {/* Right: number grid */}
       <div className="card">
         <h2>Números cantados</h2>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(46px, 1fr))',
-            gap: '0.4rem',
-            maxHeight: '480px',
-            overflowY: 'auto',
-          }}
+        <div className="ge-5086d1" 
         >
           {Array.from({ length: maxNum }, (_, i) => i + 1).map(n => {
             const isCalled = called.includes(n);
@@ -195,27 +172,7 @@ const Bingo = () => {
             return (
               <div
                 key={n}
-                style={{
-                  aspectRatio: '1',
-                  borderRadius: '50%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 800,
-                  fontSize: maxNum > 50 ? '0.75rem' : '0.9rem',
-                  // Texto siempre en tinta sobre papel, o en el color de acento
-                  // sobre su propio fondo: así el contraste no depende del tema.
-                  background: isCurrent
-                    ? 'var(--primary)'
-                    : isCalled ? 'var(--bg-secondary)' : 'var(--bg-tint)',
-                  color: isCurrent ? 'var(--on-primary)' : 'var(--text)',
-                  border: isCurrent ? '3px solid var(--warn)' : isCalled ? '3px solid var(--secondary)' : '2px solid var(--line)',
-                  boxShadow: isCurrent
-                    ? '0 0 15px var(--warn)'
-                    : 'none',
-                  transition: 'all 0.25s ease',
-                  userSelect: 'none',
-                }}
+                className={`bingo-cell${isCurrent ? ' is-current' : isCalled ? ' is-called' : ''}${maxNum > 50 ? ' is-wide' : ''}`}
               >
                 {n}
               </div>
@@ -226,7 +183,7 @@ const Bingo = () => {
         {calledSorted.length > 0 && (
           <>
             <div className="divider" />
-            <div className="smallout" style={{ lineHeight: '1.8' }}>
+            <div className="smallout ge-3d3ab4" >
               <span className="muted">Orden de salida: </span>
               {called.join(' · ')}
             </div>

@@ -104,16 +104,16 @@ const FlowControl = ({ pickerItems = [] }) => {
     return (
         <div className="grid">
             <div ref={fsRef} className={`card card-main fs-card ${state.traffic === 'red' && state.isRedCodeActive ? 'code-red' : ''}`}>
-                <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h2 style={{ margin: 0 }}>Código rojo</h2>
+                <div className="row ge-7e5ee0" >
+                    <h2 className="ge-1c244e" >Código rojo</h2>
                     <button className="btn btn-sm" onClick={toggleFullscreen}>
                         {isFullscreen ? <><Minimize2 size={16} aria-hidden /> Salir</> : <><Maximize2 size={16} aria-hidden /> Proyector</>}
                     </button>
                 </div>
                 <div className="out">{remaining}s</div>
                 <div className="divider"></div>
-                <div style={{ marginBottom: '20px' }}>
-                    <label style={{ fontSize: '0.8rem', color: 'var(--muted)', display: 'block', marginBottom: '8px' }}>
+                <div className="ge-57e800" >
+                    <label className="ge-714387" >
                         Duración: {duration}s
                     </label>
                     <input
@@ -123,8 +123,7 @@ const FlowControl = ({ pickerItems = [] }) => {
                         max="120"
                         step="5"
                         value={duration}
-                        onChange={(e) => setDuration(parseInt(e.target.value) || 30)}
-                        style={{ width: '100%' }}
+                        onChange={(e) => setDuration(parseInt(e.target.value) || 30)} className="ge-be70d9" 
                     />
                 </div>
                 <div className="row">
@@ -140,8 +139,8 @@ const FlowControl = ({ pickerItems = [] }) => {
                     <TrafficLight value={state.traffic || 'green'} onChange={setTraffic} compact />
                     <p className="traffic-caption">{trafficLabels[state.traffic] || trafficLabels.green}</p>
                     <div className="divider"></div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span style={{ fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}><Music size={18} aria-hidden /> Música en código rojo</span>
+                    <div className="ge-20d708" >
+                        <span className="ge-383290" ><Music size={18} aria-hidden /> Música en código rojo</span>
                         <button
                             className={`btn btn-sm ${enableAudio ? 'selected' : ''}`}
                             aria-pressed={enableAudio}
@@ -155,11 +154,11 @@ const FlowControl = ({ pickerItems = [] }) => {
 
             <div className="card">
                 <h2>Líder del día</h2>
-                <p className="muted" style={{ marginBottom: '1rem' }}>Sortea quién coordina al grupo hoy.</p>
+                <p className="muted ge-329a9c" >Sortea quién coordina al grupo hoy.</p>
                 <div className="row">
                     <button className="btn" onClick={pickLeader}><Crown size={16} aria-hidden /> Asignar líder</button>
                 </div>
-                <div className="out" style={{ fontSize: 'var(--fs-lg)' }}>{leader !== '—' ? leader : <span className="empty-hint">Sin asignar</span>}</div>
+                <div className="out ge-907747" >{leader !== '—' ? leader : <span className="empty-hint">Sin asignar</span>}</div>
             </div>
         </div>
     );

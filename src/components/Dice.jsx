@@ -65,14 +65,11 @@ const PolyhedralDice = ({ value, type, isRolling, theme, isCrit, isFumble }) => 
                 stiffness: 200,
                 damping: 10
             }}
-            style={{
-                filter: isCrit ? 'drop-shadow(0 0 15px var(--warn))' : isFumble ? 'drop-shadow(0 0 15px var(--error))' : 'none'
-            }}
         >
             <svg viewBox="0 0 100 100" className="poly-dice-svg">
-                <path d={shape.path} className="poly-dice-face" style={{ fill: isCrit ? 'var(--warn)' : isFumble ? 'var(--error)' : undefined }} />
+                <path d={shape.path} className="poly-dice-face" />
                 {shape.lines && <path d={shape.lines} className="poly-dice-lines" />}
-                <text x="50" y="55" className="poly-dice-text" style={{ fill: (isCrit || isFumble) ? 'black' : undefined, fontWeight: 900 }}>
+                <text x="50" y="55" className="poly-dice-text">
                     {isRolling ? "?" : value}
                 </text>
             </svg>
@@ -212,17 +209,9 @@ const Dice = () => {
         <div className="grid">
             <div className={`card theme-${theme}`}>
                 <h2>Mesa de dados</h2>
-                <p className="muted" style={{ marginBottom: '1rem' }}>Lanza dados virtuales con física divertida para decidir puntos o eventos.</p>
+                <p className="muted ge-329a9c" >Lanza dados virtuales con física divertida para decidir puntos o eventos.</p>
                 <div className="dice-tray-container">
-                    <div className="dice-tray" style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '20px',
-                        justifyContent: 'center',
-                        minHeight: '180px',
-                        padding: '30px',
-                        alignItems: 'center'
-                    }}>
+                    <div className="dice-tray ge-262d46" >
                         <AnimatePresence mode="popLayout">
                             {individualRolls.length > 0 ? (
                                 individualRolls.map((val, i) => (
@@ -231,8 +220,7 @@ const Dice = () => {
                                         initial={{ scale: 0, opacity: 0, rotate: -180, x: RNG.int(-50, 50), y: RNG.int(-50, 50) }}
                                         animate={{ scale: 1, opacity: 1, rotate: RNG.int(-15, 15), x: 0, y: 0 }}
                                         exit={{ scale: 0, opacity: 0 }}
-                                        transition={{ type: "spring", stiffness: 300, damping: 20, delay: i * 0.1 }}
-                                        style={{ margin: '10px' }}
+                                        transition={{ type: "spring", stiffness: 300, damping: 20, delay: i * 0.1 }} className="ge-133c42" 
                                     >
                                         <PolyhedralDice
                                             value={val}
@@ -302,7 +290,7 @@ const Dice = () => {
                             <option value="kl1">Desventaja (Peor)</option>
                         </select>
                     </div>
-                    <div style={{ flex: 1 }}>
+                    <div className="ge-d2dc0a" >
                         <label>Estilo del dado</label><br />
                         <select aria-label="Estilo del dado" value={theme} onChange={e => setTheme(e.target.value)}>
                             <option value="medical">Médico</option>
@@ -312,51 +300,44 @@ const Dice = () => {
                     </div>
                 </div>
 
-                <div className="row" style={{ marginTop: '15px' }}>
+                <div className="row ge-a3161d" >
                     <input
                         type="text"
                         aria-label="Fórmula de dados"
                         placeholder="Fórmula (ej: 2d20kh1 + 5)"
                         value={formula}
                         onChange={e => setFormula(e.target.value)}
-                        onKeyDown={e => { if (e.key === 'Enter') rollFormula(); }}
-                        style={{ flex: 1 }}
+                        onKeyDown={e => { if (e.key === 'Enter') rollFormula(); }} className="ge-d2dc0a" 
                     />
                     <button className="btn good" onClick={rollFormula} disabled={isRolling}>Fórmula</button>
                 </div>
 
-                <div className="row" style={{ marginTop: '15px' }}>
+                <div className="row ge-a3161d" >
                     <button className="btn primary good" onClick={roll} disabled={isRolling}>Tirar</button>
                     <button className="btn" onClick={() => { setDiceType("10"); setDiceCount(2); setDiceMod(0); setRollMode("normal"); }}>Dificultad (2d10)</button>
                     <button className="btn" onClick={() => { updateState({ rollHistory: [] }); setResult(null); setIndividualRolls([]); }}>Limpiar todo</button>
                 </div>
             </div>
 
-            <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
+            <div className="card ge-ad67f1" >
                 <h2>Récords y registro</h2>
-                <p className="muted" style={{ marginBottom: '1rem' }}>Sigue el historial de tus lanzamientos y fórmulas recientes.</p>
+                <p className="muted ge-329a9c" >Sigue el historial de tus lanzamientos y fórmulas recientes.</p>
                 <motion.div 
                     key={result}
                     initial={{ scale: 0.5, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    className="out" 
-                    style={{ fontSize: '5rem', marginBottom: '10px' }}
+                    className="out ge-2e1f81" 
+                    
                 >
                     {result ?? "—"}
                 </motion.div>
-                <div className="smallout" style={{ marginBottom: '20px' }}>{detail || "Esperando tirada..."}</div>
+                <div className="smallout ge-57e800" >{detail || "Esperando tirada..."}</div>
 
                 <div className="history-list">
                     {(state.rollHistory || []).map((h) => (
-                        <div key={h.id} className="history-item" style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            padding: '10px',
-                            borderBottom: '1px solid var(--line)',
-                            fontSize: '0.8rem'
-                        }}>
+                        <div key={h.id} className="history-item ge-bf55c7" >
                             <span className="mono">{h.formula}</span>
-                            <span style={{ fontWeight: 800, color: 'var(--good)' }}>{h.total}</span>
+                            <span className="ge-c54a4d" >{h.total}</span>
                             <span className="muted">{h.time}</span>
                         </div>
                     ))}
