@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { SPRITE_CATEGORIES, ALL_SPRITES, isEmojiAvatar } from '../utils/sprites';
+import { RNG } from '../utils/rng';
 
 const AvatarSelector = ({ teams = [], onComplete, onBack }) => {
   const [selections, setSelections] = useState({});
@@ -14,6 +15,14 @@ const AvatarSelector = ({ teams = [], onComplete, onBack }) => {
     if (activeTeamIdx < teams.length - 1) {
       setActiveTeamIdx(prev => prev + 1);
     }
+  };
+
+  // Atajo para no detener la clase: un personaje distinto para cada equipo.
+  const randomAll = () => {
+    const pool = RNG.shuffle(ALL_SPRITES.filter(s => !isEmojiAvatar(s)));
+    const picks = {};
+    teams.forEach((t, i) => { picks[t] = pool[i % pool.length]; });
+    onComplete(picks);
   };
 
   const currentTeam = teams[activeTeamIdx];
@@ -41,6 +50,11 @@ const AvatarSelector = ({ teams = [], onComplete, onBack }) => {
           Equipo: <span style={{ color: 'var(--primary)', fontSize: '1.5rem' }}>{currentTeam}</span>
         </div>
         <div className="pill">Paso {activeTeamIdx + 1} de {teams.length}</div>
+        <div style={{ marginTop: '0.8rem' }}>
+          <button type="button" className="btn good" onClick={randomAll}>
+            🎲 Personajes al azar y empezar
+          </button>
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '0.75rem' }}>

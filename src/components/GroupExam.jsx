@@ -18,6 +18,28 @@ import { listExams, getExam, saveExam, deleteExam } from '../utils/examStore';
 const isImageAvatar = (value) =>
     typeof value === 'string' && (value.startsWith('data:image') || value.startsWith('/') || value.startsWith('http') || value.includes('.png'));
 
+// Examen corto para probar el juego sin escribir nada.
+const DEMO_QUESTIONS = [
+    {
+        text: "¿Cuál es el órgano más grande del cuerpo humano?",
+        options: ["El corazón", "El hígado", "La piel", "Los pulmones"],
+        correctIndex: 2,
+        explanation: "La piel cubre toda la superficie externa del cuerpo.",
+    },
+    {
+        text: "¿Cuántos pares de nervios craneales hay?",
+        options: ["10", "12", "31", "8"],
+        correctIndex: 1,
+        explanation: "Son 12 pares, del olfatorio (I) al hipogloso (XII).",
+    },
+    {
+        text: "¿Qué hormona baja la glucosa en sangre?",
+        options: ["Glucagón", "Cortisol", "Insulina", "Adrenalina"],
+        correctIndex: 2,
+        explanation: "La insulina, producida por las células beta del páncreas.",
+    },
+];
+
 const emptyJokers = () => ({ fifty: false, shield: false, freeze: false });
 
 // El juego identifica a cada equipo por su nombre (marcador, avatares, comodines,
@@ -573,6 +595,18 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         }
     };
 
+    const playDemo = () => {
+        setExam(buildExam(DEMO_QUESTIONS));
+        setEditedQuestions(DEMO_QUESTIONS);
+        setExamName('Examen de ejemplo');
+        setCurrentExamId(null);
+        setCurrentQuestion(0);
+        setFeedback(null);
+        resetScoreboards();
+        audio.playSFX('intro');
+        setSetupPhase('avatar');
+    };
+
     const startEditing = () => {
         audio.playSFX('click');
         if (exam && exam.questions) setEditedQuestions(exam.questions);
@@ -1080,7 +1114,15 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                             Equipos: <strong>{liveTeams.length}</strong> — {liveTeams.slice(0, 6).join(', ')}{liveTeams.length > 6 ? '…' : ''}
                             <span className="muted"> (se toman de la lista del Sorteo)</span>
                         </p>
+                        <ol className="exam-steps" aria-label="Cómo funciona">
+                            <li><strong>Preguntas</strong> — escríbelas en el editor, sube un JSON o usa el ejemplo</li>
+                            <li><strong>Personajes</strong> — cada equipo elige uno (o al azar)</li>
+                            <li><strong>¡A jugar!</strong> — «Asignar turno» y el equipo responde</li>
+                        </ol>
                         <div className="row" style={{ margin: '15px 0', flexWrap: 'wrap', gap: '10px' }}>
+                            <button className="btn good" onClick={playDemo}>
+                                <Play size={16} aria-hidden /> Probar con un ejemplo
+                            </button>
                             <input type="file" accept=".json" onChange={handleFileUpload} style={{ display: 'none' }} id="json-upload-input" />
                             <label htmlFor="json-upload-input" className="btn" style={{ cursor: 'pointer' }}>
                                 <Upload size={16} aria-hidden /> Subir archivo JSON

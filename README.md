@@ -6,6 +6,8 @@ Funciona **sin internet** después de la primera carga y guarda todo **en el pro
 
 ## Uso rápido en el aula
 
+La primera vez que se abre, una pantalla de bienvenida explica lo esencial en tres pasos (se puede volver a ver desde *Ayuda*). Cada herramienta muestra bajo su título una frase con para qué sirve, y el Examen grupal trae un examen de ejemplo con personajes al azar para probarlo en un minuto.
+
 1. Abre la app y escribe tu lista en **Sorteo** (un nombre por línea). Esa lista la usan Clase en vivo, Equipos, Ruleta, Trivia, Mecánicas y el Examen grupal.
 2. Para el **Examen grupal**, la lista del Sorteo son los *equipos*: escribe un equipo por línea, diseña o sube el examen (JSON), elige avatares y pulsa «Asignar turno».
 3. **Respaldo:** en *Progreso RPG → Exportar respaldo* descargas un `.json` con progreso, listas, títulos y tema; «Importar respaldo» lo restaura en otro equipo. Los exámenes se guardan aparte, en la biblioteca del Examen grupal (y se pueden exportar a JSON).

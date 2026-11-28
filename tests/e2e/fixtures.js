@@ -10,6 +10,8 @@ export const test = base.extend({
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
     await page.addInitScript(() => {
+      // La bienvenida de primera vez tiene su propia prueba; aquí estorbaría.
+      try { localStorage.setItem('bienvenida-vista', '1'); } catch { /* sin almacenamiento */ }
       window.__audio = [];
       // `paused` se simula para que la app vea la pista "sonando" y llame a
       // pause() al detenerla, igual que con audio real.

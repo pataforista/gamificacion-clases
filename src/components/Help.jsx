@@ -232,6 +232,14 @@ const Help = () => {
           Aquí encontrarás, paso a paso, para qué sirve y cómo usar cada parte de la app.
           Toca cualquier herramienta del índice para saltar directo a su explicación.
         </p>
+        <button
+          type="button"
+          className="btn"
+          style={{ marginBottom: '1rem' }}
+          onClick={() => window.dispatchEvent(new Event('abrir-bienvenida'))}
+        >
+          Ver la bienvenida otra vez
+        </button>
         <div className="help-index">
           {[...GESTION, ...HERRAMIENTAS].map((it) => (
             <button key={it.id} className="help-index-chip" onClick={() => goTo(it.id)}>

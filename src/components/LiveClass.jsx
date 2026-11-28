@@ -20,6 +20,9 @@ const rollFormula = (formula) => {
     return total;
 };
 
+// Lista que trae la app antes de que el docente escriba la suya.
+const DEMO_LIST = ['Opción A', 'Opción B', 'Opción C', 'Opción D'];
+
 const LiveClass = ({ pickerItems = [] }) => {
     const { state, updateState } = usePersistence();
     const { alert, notify } = useNotifications();
@@ -114,7 +117,26 @@ const LiveClass = ({ pickerItems = [] }) => {
         }
     };
 
+    const ownList = state.pickerItems || [];
+    const needsList = ownList.length === 0 || (ownList.length === DEMO_LIST.length && ownList.every((n, i) => n === DEMO_LIST[i]));
+
     return (
+        <>
+        {needsList && (
+            <div className="first-step" role="note">
+                <div>
+                    <strong>Primer paso: escribe la lista de tu grupo.</strong>
+                    <span> Así el sorteo, los equipos y el examen usan nombres reales en vez de los de ejemplo.</span>
+                </div>
+                <button
+                    type="button"
+                    className="btn primary"
+                    onClick={() => window.dispatchEvent(new CustomEvent('abrir-pestana', { detail: 'picker' }))}
+                >
+                    Ir a Sorteo
+                </button>
+            </div>
+        )}
         <div className="grid live-grid">
             {/* SEMÁFORO Y CONTROL PRINCIPAL */}
             <div className="card card-main live-main">
@@ -180,6 +202,7 @@ const LiveClass = ({ pickerItems = [] }) => {
                 </div>
             </div>
         </div>
+        </>
     );
 };
 

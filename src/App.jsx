@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { usePersistence } from './hooks/usePersistence';
 import { AudioProvider } from './components/AudioContext';
 import LiveClass from './components/LiveClass';
+import Welcome, { WELCOME_KEY } from './components/Welcome';
 import {
   Activity, Trophy, Timer, Shuffle, Users, Dices, ClipboardCheck,
   Disc3, Grid3x3, Zap, Hand, CircleHelp, Lightbulb, LayoutGrid, X,
@@ -67,6 +68,22 @@ const MODULE_IDS = ALL_TABS.map(t => t.id);
 // En celular caben pocas pestañas abajo: las tres más usadas quedan fijas y
 // el resto vive en la hoja «Más».
 const MOBILE_PRIMARY = ['live', 'picker', 'exam'];
+// Una frase por herramienta: qué hace, dicho para quien la abre por primera vez.
+const TAB_HINTS = {
+  live: 'Lo esencial para dar la clase: semáforo, turno al azar, dados y código rojo.',
+  control: 'Pide silencio con un temporizador grande y elige al líder del día.',
+  picker: 'Escribe aquí tu lista, un nombre por línea. Las demás herramientas la usan.',
+  teams: 'Reparte tu lista en equipos al azar con un clic.',
+  mecanicas: 'Solo para ti: te sugiere una dinámica para la diapositiva que estás mostrando.',
+  progreso: 'Premia al grupo con XP, energía e insignias. Aquí también respaldas tus datos.',
+  exam: 'Concurso por equipos con tablero. Pulsa «Probar con un ejemplo» para verlo en un minuto.',
+  trivia: 'Preguntas rápidas con tiempo para un alumno elegido al azar.',
+  ruleta: 'Gira frente al grupo para elegir tema, actividad o alumno.',
+  bingo: 'Saca números sin repetir para un bingo en clase.',
+  dice: 'Dados virtuales para puntos, retos o decisiones.',
+  touch: 'En tableta o celular: cada quien pone un dedo y la app decide el orden.',
+  help: 'Cómo usar cada herramienta, paso a paso.',
+};
 const MOBILE_SHORT = { live: 'En vivo', exam: 'Examen', control: 'Flujo', progreso: 'Progreso', touch: 'Toque' };
 
 const App = () => {
@@ -74,6 +91,14 @@ const App = () => {
   const [activeTab, setActiveTab] = useState('live');
   const [visited, setVisited] = useState(() => new Set(['live']));
   const [moreOpen, setMoreOpen] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(() => {
+    try { return localStorage.getItem(WELCOME_KEY) !== '1'; } catch { return false; }
+  });
+  const closeWelcome = (goTo) => {
+    setShowWelcome(false);
+    try { localStorage.setItem(WELCOME_KEY, '1'); } catch { /* sin almacenamiento */ }
+    if (goTo) openTab(goTo);
+  };
   const openTab = (id) => {
     setActiveTab(id);
     setMoreOpen(false);
@@ -150,6 +175,21 @@ const App = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [state.isRedCodeActive, updateState, activeTab]);
 
+  // Otros módulos (aviso de Clase en vivo, Ayuda) pueden abrir una pestaña
+  // o la bienvenida sin conocer el estado de App.
+  useEffect(() => {
+    const onOpen = (e) => { if (MODULE_IDS.includes(e.detail)) openTab(e.detail); };
+    const onWelcome = () => setShowWelcome(true);
+    window.addEventListener('abrir-pestana', onOpen);
+    window.addEventListener('abrir-bienvenida', onWelcome);
+    return () => {
+      window.removeEventListener('abrir-pestana', onOpen);
+      window.removeEventListener('abrir-bienvenida', onWelcome);
+    };
+    // openTab sólo usa setters de estado, estables entre renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (!moreOpen) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') setMoreOpen(false); };
@@ -189,6 +229,7 @@ const App = () => {
       key={id}
       className={`tab ${activeTab === id ? 'active' : ''}`}
       aria-current={activeTab === id ? 'page' : undefined}
+      title={TAB_HINTS[id]}
       onClick={(e) => {
         openTab(id);
         // En móvil la navegación se desliza: deja la pestaña elegida a la vista.
@@ -252,6 +293,8 @@ const App = () => {
             </label>
           </div>
         </aside>
+
+        {showWelcome && <Welcome onClose={closeWelcome} />}
 
         {/* Navegación de celular (oculta en escritorio por CSS). */}
         <nav className="mobile-nav" aria-label="Herramientas (celular)">
@@ -340,6 +383,7 @@ const App = () => {
           {/* El título grande nombra la herramienta abierta: así el proyector
               dice en qué estamos y no repite el nombre de la app. */}
           <h1 className="title">{activeLabel}</h1>
+          {TAB_HINTS[activeTab] && <p className="module-hint">{TAB_HINTS[activeTab]}</p>}
         </header>
 
         <main>
