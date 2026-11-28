@@ -7,7 +7,7 @@ import React, { useRef, useLayoutEffect, useEffect, useCallback } from 'react';
 // La caja debe tener un tamaño dado desde afuera (por ejemplo, un hijo flex con
 // `flex: 1 1 …` y `minHeight: 0`): el contenido se encoge a ella, no al revés.
 // `maxVw` es la letra máxima como fracción del ancho de la ventana.
-export const AutoFit = ({ children, className, style, maxVw = 0.04, minPx = 12 }) => {
+export const AutoFit = ({ children, className, maxVw = 0.04, minPx = 12 }) => {
   const outerRef = useRef(null);
   const innerRef = useRef(null);
 
@@ -54,18 +54,17 @@ export const AutoFit = ({ children, className, style, maxVw = 0.04, minPx = 12 }
   return (
     <div
       ref={outerRef}
-      className={className}
-      style={{ ...style, display: 'flex', alignItems: 'center', overflow: 'hidden' }}
+      className={['autofit', className].filter(Boolean).join(' ')}
     >
-      <div ref={innerRef} style={{ width: '100%' }}>{children}</div>
+      <div ref={innerRef} className="autofit-inner">{children}</div>
     </div>
   );
 };
 
 // Con `enabled` ajusta el tamaño de letra; sin él, es una caja común.
-export const MaybeFit = ({ enabled, children, className, style, ...rest }) =>
+export const MaybeFit = ({ enabled, children, className, ...rest }) =>
   enabled
-    ? <AutoFit className={className} style={style} {...rest}>{children}</AutoFit>
-    : <div className={className} style={style}>{children}</div>;
+    ? <AutoFit className={className} {...rest}>{children}</AutoFit>
+    : <div className={className}>{children}</div>;
 
 export default AutoFit;

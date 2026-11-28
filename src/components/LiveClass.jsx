@@ -3,6 +3,7 @@ import { usePersistence } from '../hooks/usePersistence';
 import { useNotifications } from './NotificationContext';
 import { useAudio } from './AudioContext';
 import { RNG } from '../utils/rng';
+import { sumarParticipacion } from '../utils/participacion';
 import { motion, AnimatePresence } from 'motion/react';
 import { Timer, Shuffle } from 'lucide-react';
 import TrafficLight from './TrafficLight';
@@ -19,6 +20,9 @@ const rollFormula = (formula) => {
     for (let i = 0; i < count; i++) total += RNG.int(1, sides);
     return total;
 };
+
+// Lista que trae la app antes de que el docente escriba la suya.
+const DEMO_LIST = ['Opción A', 'Opción B', 'Opción C', 'Opción D'];
 
 const LiveClass = ({ pickerItems = [] }) => {
     const { state, updateState } = usePersistence();
@@ -89,7 +93,7 @@ const LiveClass = ({ pickerItems = [] }) => {
     const quickPick = () => {
         if (lastWinner === "...") return; // already rolling
         if (pickerItems.length === 0) {
-            return alert("Sin Alumnos", "Ingresa nombres en la pestaña Sorteo.");
+            return alert("Sin alumnos", "Ingresa nombres en la pestaña Sorteo.");
         }
         audio.playSFX('drumroll');
         setLastWinner("...");
@@ -97,6 +101,7 @@ const LiveClass = ({ pickerItems = [] }) => {
             const key = RNG.keyFromItems("live_pick", pickerItems);
             const chosen = RNG.pick(pickerItems, key);
             setLastWinner(chosen);
+            updateState(prev => ({ participacion: sumarParticipacion(prev.participacion, chosen, 'salidas') }));
             audio.playSFX('boing');
             if (navigator.vibrate) navigator.vibrate(100);
             notify(`¡Turno de ${chosen}!`, 'achievement', '🎲');
@@ -114,7 +119,26 @@ const LiveClass = ({ pickerItems = [] }) => {
         }
     };
 
+    const ownList = state.pickerItems || [];
+    const needsList = ownList.length === 0 || (ownList.length === DEMO_LIST.length && ownList.every((n, i) => n === DEMO_LIST[i]));
+
     return (
+        <>
+        {needsList && (
+            <div className="first-step" role="note">
+                <div>
+                    <strong>Primer paso: escribe la lista de tu grupo.</strong>
+                    <span> Así el sorteo, los equipos y el examen usan nombres reales en vez de los de ejemplo.</span>
+                </div>
+                <button
+                    type="button"
+                    className="btn primary"
+                    onClick={() => window.dispatchEvent(new CustomEvent('abrir-pestana', { detail: 'picker' }))}
+                >
+                    Ir a Sorteo
+                </button>
+            </div>
+        )}
         <div className="grid live-grid">
             {/* SEMÁFORO Y CONTROL PRINCIPAL */}
             <div className="card card-main live-main">
@@ -134,8 +158,8 @@ const LiveClass = ({ pickerItems = [] }) => {
                         </div>
                     </div>
                 ) : (
-                    <div style={{ textAlign: 'center' }}>
-                        <div className="out" style={{ color: 'var(--error)' }}>{localTimer}s</div>
+                    <div className="liveclass-1" >
+                        <div className="out liveclass-2" >{localTimer}s</div>
                         <button className="btn danger" onClick={stopRedCode}>Detener código rojo</button>
                     </div>
                 )}
@@ -144,7 +168,7 @@ const LiveClass = ({ pickerItems = [] }) => {
             {/* SORTEO RÁPIDO */}
             <div className="card">
                 <h2>Siguiente turno</h2>
-                <div className="out" style={{ fontSize: 'var(--fs-xl)', minHeight: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="out liveclass-3" >
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={lastWinner}
@@ -156,7 +180,7 @@ const LiveClass = ({ pickerItems = [] }) => {
                         </motion.div>
                     </AnimatePresence>
                 </div>
-                <button className="btn primary" style={{ width: '100%', padding: '1rem' }} onClick={quickPick}>
+                <button className="btn primary liveclass-4"  onClick={quickPick}>
                     <Shuffle size={18} aria-hidden /> Sortear ahora
                 </button>
             </div>
@@ -164,10 +188,10 @@ const LiveClass = ({ pickerItems = [] }) => {
             {/* DADOS RÁPIDOS */}
             <div className="card">
                 <h2>Dados rápidos</h2>
-                <div className="out" style={{ fontSize: 'var(--fs-xl)', minHeight: '100px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
+                <div className="out liveclass-5" >
                     {quickResult ? (
                         <>
-                            <div style={{ fontSize: 'var(--fs-base)', color: 'var(--muted)' }}>{quickResult.formula}</div>
+                            <div className="liveclass-6" >{quickResult.formula}</div>
                             <div>{quickResult.total}</div>
                         </>
                     ) : <span className="empty-hint">Elige un dado</span>}
@@ -180,6 +204,7 @@ const LiveClass = ({ pickerItems = [] }) => {
                 </div>
             </div>
         </div>
+        </>
     );
 };
 

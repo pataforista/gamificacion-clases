@@ -8,6 +8,7 @@ import CountUp from './CountUp';
 import confetti from 'canvas-confetti';
 import gsap from 'gsap';
 import { RNG } from '../utils/rng';
+import { listExams, getExam, saveExam } from '../utils/examStore';
 
 const BADGES = [
     { id: 'eye', name: 'Ojo Clínico', nameGen: 'Gran Observador', icon: '👁️', detail: 'Detectar un síntoma o detalle clave' },
@@ -16,10 +17,22 @@ const BADGES = [
     { id: 'fast', name: 'Velocidad', nameGen: 'Rayos', icon: '⚡', detail: 'Resolver bajo presión' },
 ];
 
+const VACIO_GRUPO = { xp: 0, health: 100, badges: [] };
+
+// Foto del progreso del grupo activo, para guardarla en gruposRPG antes de cambiar.
+const guardarGrupoActivo = (s) => ({
+    ...(s.gruposRPG || {}),
+    [s.grupoActivo || 'General']: { xp: s.xp, health: s.health, badges: s.badges },
+});
+
 const RPGDash = ({ theme, updateTheme }) => {
     const { state, updateState, resetState, importState } = usePersistence();
     const { notify, confirm, alert } = useNotifications();
     const [promotion, setPromotion] = useState(null);
+    const [nuevoGrupo, setNuevoGrupo] = useState('');
+    const grupoActivo = state.grupoActivo || 'General';
+    const gruposGuardados = state.gruposRPG || {};
+    const listaGrupos = Array.from(new Set([grupoActivo, ...Object.keys(gruposGuardados)]));
     const prevRankRef = useRef(null);
     const prevModeRef = useRef(state.rpgMode || 'medical');
     const prevXpRef = useRef(state.xp);
@@ -86,6 +99,22 @@ const RPGDash = ({ theme, updateTheme }) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [state.xp, mode]);
 
+    // Cambiar de grupo guarda el progreso del actual y carga el del otro. No es
+    // un ascenso, así que no dispara la celebración.
+    const cambiarGrupo = (nombre) => {
+        const limpio = (nombre || '').trim().slice(0, 40);
+        if (!limpio || limpio === grupoActivo) return;
+        const destino = gruposGuardados[limpio] || VACIO_GRUPO;
+        prevRankRef.current = getRank(destino.xp);
+        prevXpRef.current = destino.xp;
+        updateState(prev => {
+            const mapa = guardarGrupoActivo(prev);
+            const d = mapa[limpio] || VACIO_GRUPO;
+            return { gruposRPG: mapa, grupoActivo: limpio, xp: d.xp, health: d.health, badges: d.badges };
+        });
+        setNuevoGrupo('');
+    };
+
     const handleXP = (amount) => {
         updateState({ xp: Math.max(0, state.xp + amount) });
         if (amount > 0) {
@@ -106,18 +135,28 @@ const RPGDash = ({ theme, updateTheme }) => {
 
         if (!isUnlocked) {
             const badge = BADGES.find(b => b.id === id);
-            notify(`¡Logro Desbloqueado: ${badge.name}!`, 'achievement', badge.icon);
+            notify(`¡Logro desbloqueado: ${badge.name}!`, 'achievement', badge.icon);
         }
     };
 
     // Respaldo total: progreso + lista de alumnos + títulos + tema, en un archivo.
-    const exportData = () => {
+    // Incluye también los exámenes de la biblioteca (IndexedDB), para que cambiar de
+    // computadora no obligue a volver a escribirlos.
+    const exportData = async () => {
+        let examenes = [];
+        try {
+            const lista = await listExams();
+            examenes = (await Promise.all(lista.map(e => getExam(e.id)))).filter(Boolean);
+        } catch (err) {
+            console.warn('No se pudieron leer los exámenes para el respaldo:', err);
+        }
         const backup = {
             app: 'medclass-pro',
             type: 'backup',
-            version: 1,
+            version: 2,
             exportedAt: new Date().toISOString(),
-            state,
+            state: { ...state, gruposRPG: guardarGrupoActivo(state) },
+            examenes,
             theme: theme || localStorage.getItem('app-theme') || 'theme-memphis',
         };
         const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
@@ -157,13 +196,24 @@ const RPGDash = ({ theme, updateTheme }) => {
 
         importState(incoming);
         if (data && data.theme && updateTheme) updateTheme(data.theme);
-        notify('Respaldo restaurado', 'achievement', '✅');
+        let examenes = 0;
+        if (Array.isArray(data.examenes)) {
+            for (const ex of data.examenes) {
+                if (!ex || typeof ex.id !== 'string' || typeof ex.name !== 'string' || !Array.isArray(ex.questions)) continue;
+                try {
+                    await saveExam({ id: ex.id, name: ex.name, questions: ex.questions });
+                    examenes++;
+                } catch { /* se omite el examen que no se pudo guardar */ }
+            }
+            window.dispatchEvent(new Event('examenes-cambiaron'));
+        }
+        notify(examenes ? `Respaldo restaurado (${examenes} examen(es))` : 'Respaldo restaurado', 'achievement', '✅');
     };
 
     const handleReset = async () => {
         const confirmed = await confirm(
             "Reiniciar progreso",
-            `¿Reiniciar XP, salud y logros? Tu lista de alumnos y el título de la materia se conservan.`
+            `¿Reiniciar XP, salud y logros del grupo "${grupoActivo}"? Los demás grupos, la lista de alumnos y el título se conservan.`
         );
         if (confirmed) {
             resetState(true); // preserveRoster
@@ -172,33 +222,53 @@ const RPGDash = ({ theme, updateTheme }) => {
 
     return (
         <>
-            <div className="grid">
-                <div className="card">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="card card-quiet group-bar">
+                <div className="group-bar-main">
+                    <strong>Grupo</strong>
+                    <select aria-label="Grupo de progreso" value={grupoActivo} onChange={(e) => cambiarGrupo(e.target.value)}>
+                        {listaGrupos.map(g => <option key={g} value={g}>{g}</option>)}
+                    </select>
+                    <span className="muted">Cada grupo tiene su propio XP, energía e insignias.</span>
+                </div>
+                <form className="group-bar-new" onSubmit={(e) => { e.preventDefault(); cambiarGrupo(nuevoGrupo); }}>
+                    <input
+                        type="text"
+                        value={nuevoGrupo}
+                        onChange={(e) => setNuevoGrupo(e.target.value)}
+                        placeholder="Nuevo grupo (ej. 2° B)"
+                        aria-label="Nombre del nuevo grupo"
+                        maxLength={40}
+                    />
+                    <button type="submit" className="btn" disabled={!nuevoGrupo.trim()}>Crear grupo</button>
+                </form>
+            </div>
+            <div className="grid rpg-grid">
+                <div className="card card-main rpg-rank">
+                    <div className="compartido-1" >
                         <h2>Jerarquía</h2>
-                        <select 
-                            className="pill" 
+                        <select
+                            aria-label="Modo de jerarquía"
+                            className="pill rpgdash-1" 
                             value={mode} 
                             onChange={(e) => updateState({ rpgMode: e.target.value })}
-                            style={{ background: 'var(--bg)', border: '1px solid var(--line)', padding: '2px 8px' }}
+                            
                         >
                             <option value="medical">🩺 Médico</option>
                             <option value="general">🎓 General</option>
                         </select>
                     </div>
-                    <p className="muted" style={{ marginBottom: '1rem' }}>Sigue tu evolución {mode === 'medical' ? 'profesional' : 'académica'} y acumula experiencia.</p>
-                    <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                    <p className="muted compartido-6" >Sigue tu evolución {mode === 'medical' ? 'profesional' : 'académica'} y acumula experiencia.</p>
+                    <div className="row compartido-4" >
                         <div>
                             <motion.div 
                                 key={getRank(state.xp)}
                                 initial={{ scale: 0.8, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--primary)', letterSpacing: '-0.02em' }}
+                                animate={{ scale: 1, opacity: 1 }} className="rpgdash-2" 
                             >
                                 {getRank(state.xp)}
                             </motion.div>
                             {getNextRankInfo(state.xp) && (
-                                <div className="muted" style={{ fontSize: '0.8rem', fontWeight: 600 }}>
+                                <div className="muted rpgdash-3" >
                                     Próximo: {getNextRankInfo(state.xp).next} (Faltan {getNextRankInfo(state.xp).needed} XP)
                                 </div>
                             )}
@@ -215,11 +285,11 @@ const RPGDash = ({ theme, updateTheme }) => {
                     <div className="divider"></div>
                     <div className="row">
                         <button className="btn" onClick={() => handleXP(10)}>+10 XP (Acierto)</button>
-                        <button className="btn" onClick={() => handleXP(50)}>+50 XP (Gran Logro)</button>
+                        <button className="btn" onClick={() => handleXP(50)}>+50 XP (gran logro)</button>
                     </div>
                 </div>
 
-                <div className="card">
+                <div className="card rpg-energy">
                     <h2>Energía del grupo</h2>
                     <div className="health-container">
                         <motion.div 
@@ -236,7 +306,7 @@ const RPGDash = ({ theme, updateTheme }) => {
                     </div>
                 </div>
 
-                <div className="card">
+                <div className="card rpg-badges">
                     <h2>Insignias</h2>
                     <motion.div 
                         className="badge-grid"
@@ -256,34 +326,32 @@ const RPGDash = ({ theme, updateTheme }) => {
                                     hidden: { scale: 0, opacity: 0 },
                                     visible: { scale: 1, opacity: 1 }
                                 }}
-                                whileHover={{ scale: 1.1 }}
+                                whileHover={{ scale: 1.03 }}
                                 className={`badge ${state.badges.includes(b.id) ? 'unlocked' : ''}`}
                                 onClick={() => toggleBadge(b.id)}
                                 title={b.detail}
-                                style={{ 
-                                    position: 'relative',
-                                    animation: state.badges.includes(b.id) ? 'badge-spin 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards' : 'none'
-                                }}
                             >
-                                {b.icon}
+                                <span className="badge-icon" aria-hidden>{b.icon}</span>
                                 <div className="badge-name">{mode === 'medical' ? b.name : b.nameGen}</div>
+                                <div className="badge-state">{state.badges.includes(b.id) ? 'Obtenida' : 'Por obtener'}</div>
                             </motion.button>
                         ))}
                     </motion.div>
-                    <div className="muted" style={{ marginTop: '1rem', textAlign: 'center', fontSize: '0.85rem' }}>
+                    <div className="muted rpgdash-4" >
                         {state.badges.length} / {BADGES.length} logros desbloqueados
                     </div>
                 </div>
 
-                <div className="card card-quiet">
+                <div className="card card-quiet rpg-backup">
                     <h2>Respaldo de datos</h2>
+                    <div className="rpg-backup-body">
                     <div className="smallout">Respalda o restaura todo (progreso, alumnos, títulos y tema) en un archivo. Ideal para pasar del proyector a tu celular sin nube.</div>
-                    <div className="divider"></div>
-                    <div className="row" style={{ flexWrap: 'wrap' }}>
+                    <div className="row rpgdash-5" >
                         <button className="btn" onClick={exportData}><Download size={16} aria-hidden /> Exportar respaldo</button>
-                        <input type="file" accept=".json,application/json" onChange={importData} style={{ display: 'none' }} id="rpg-import-input" />
-                        <label htmlFor="rpg-import-input" className="btn" style={{ cursor: 'pointer' }}><Upload size={16} aria-hidden /> Importar respaldo</label>
+                        <input type="file" accept=".json,application/json" onChange={importData} className="compartido-14"  id="rpg-import-input" />
+                        <label htmlFor="rpg-import-input" className="btn compartido-15" ><Upload size={16} aria-hidden /> Importar respaldo</label>
                         <button className="btn danger" onClick={handleReset}><RotateCcw size={16} aria-hidden /> Reiniciar progreso</button>
+                    </div>
                     </div>
                 </div>
             </div>
@@ -295,7 +363,7 @@ const RPGDash = ({ theme, updateTheme }) => {
                         <div className="promotion-badge">🎓</div>
                         <div className="promotion-title">¡SUBIDA DE NIVEL!</div>
                         <div className="promotion-rank">{promotion}</div>
-                        <div className="smallout" style={{ background: 'transparent' }}>Tu prestigio {mode === 'medical' ? 'médico' : 'académico'} ha crecido.</div>
+                        <div className="smallout rpgdash-6" >Tu prestigio {mode === 'medical' ? 'médico' : 'académico'} ha crecido.</div>
                     </div>
                 </div>
             )}

@@ -23,7 +23,7 @@ const Teams = ({ pickerItems = [] }) => {
     const generateTeams = async () => {
         const items = [...pickerItems];
         if (items.length === 0) {
-            return await alert("Sin Alumnos", "Primero ingresa nombres en la pestaña Sorteo para generar equipos.");
+            return await alert("Sin alumnos", "Primero ingresa nombres en la pestaña Sorteo para generar equipos.");
         }
         if (teamCount > items.length) {
             return await alert(
@@ -53,14 +53,14 @@ const Teams = ({ pickerItems = [] }) => {
                 <div className="divider"></div>
                 <div className="row">
                     <div>
-                        <label style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>Equipos</label><br />
+                        <label className="teams-1" >Equipos</label><br />
                         <input
                             type="number"
+                            aria-label="Número de equipos"
                             min="2"
                             max="10"
                             value={teamCount}
-                            onChange={e => setTeamCount(Math.min(10, Math.max(2, parseInt(e.target.value) || 2)))}
-                            style={{ width: '80px', marginTop: '5px' }}
+                            onChange={e => setTeamCount(Math.min(10, Math.max(2, parseInt(e.target.value) || 2)))} className="teams-2" 
                         />
                     </div>
                     <button className="btn primary" onClick={generateTeams}>{teams.length > 0 ? <><RefreshCw size={16} aria-hidden /> Rehacer</> : 'Generar'}</button>
@@ -69,7 +69,7 @@ const Teams = ({ pickerItems = [] }) => {
                 </div>
             </div>
 
-            <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '20px' }}>
+            <div className="grid teams-3" >
                 <AnimatePresence>
                     {teams.map((team, i) => (
                         <motion.div
@@ -79,22 +79,14 @@ const Teams = ({ pickerItems = [] }) => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: i * 0.1 }}
                         >
-                            <h3 style={{ color: 'var(--primary)', fontWeight: 800 }}>Equipo {i + 1}</h3>
-                            <ul style={{ listStyle: 'none', marginTop: '15px' }}>
+                            <h3 className="teams-4" >Equipo {i + 1}</h3>
+                            <ul className="teams-5" >
                                 {team.map((member, j) => (
                                     <motion.li
                                         key={j}
                                         initial={{ opacity: 0, x: -10 }}
                                         animate={{ opacity: 1, x: 0 }}
-                                        transition={{ delay: (i * 0.1) + (j * 0.05) }}
-                                        style={{
-                                            padding: '8px 12px',
-                                            background: 'rgba(255,255,255,0.03)',
-                                            borderRadius: '8px',
-                                            marginBottom: '6px',
-                                            fontSize: '0.9rem',
-                                            border: '1px solid rgba(255,255,255,0.05)'
-                                        }}
+                                        transition={{ delay: (i * 0.1) + (j * 0.05) }} className="teams-6" 
                                     >
                                         {member}
                                     </motion.li>

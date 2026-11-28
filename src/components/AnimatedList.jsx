@@ -13,8 +13,7 @@ const AnimatedItem = ({ children, delay = 0, index, onMouseEnter, onClick }) => 
       onClick={onClick}
       initial={{ scale: 0.7, opacity: 0 }}
       animate={inView ? { scale: 1, opacity: 1 } : { scale: 0.7, opacity: 0 }}
-      transition={{ duration: 0.2, delay }}
-      style={{ marginBottom: '1rem', cursor: 'pointer' }}
+      transition={{ duration: 0.2, delay }} className="animatedlist-1" 
     >
       {children}
     </motion.div>
@@ -144,8 +143,8 @@ const AnimatedList = ({
       </div>
       {showGradients && (
         <>
-          <div className="top-gradient" style={{ opacity: topGradientOpacity }}></div>
-          <div className="bottom-gradient" style={{ opacity: bottomGradientOpacity }}></div>
+          <div className={`top-gradient op-${Math.round(topGradientOpacity * 20)}`}></div>
+          <div className={`bottom-gradient op-${Math.round(bottomGradientOpacity * 20)}`}></div>
         </>
       )}
     </div>

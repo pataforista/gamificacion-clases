@@ -13,10 +13,78 @@ import BoardGame from './BoardGame';
 import { MaybeFit } from './AutoFit';
 import AvatarSelector from './AvatarSelector';
 import { listExams, getExam, saveExam, deleteExam } from '../utils/examStore';
+import { parseExamText } from '../utils/examText';
+
+// Proporción de altura de pregunta y opciones en el escenario: el largo del texto,
+// redondeado a decenas (clases .grow-N en index.css).
+const bucketGrow = (v) => Math.min(1000, Math.round(v / 10) * 10);
+
+// Ajustes del juego: se recuerdan entre sesiones de este navegador.
+const AJUSTES_KEY = 'examen-ajustes';
+const AJUSTES_DEFAULT = {
+    timer: true,
+    rebote: true,
+    jokers: true,
+    suspense: true,
+    duration: 25,
+    quickMode: false,
+    shuffleQuestions: false,
+    shuffleOptions: true,
+};
+const cargarAjustes = () => {
+    try {
+        const guardados = JSON.parse(localStorage.getItem(AJUSTES_KEY) || 'null');
+        if (!guardados || typeof guardados !== 'object') return AJUSTES_DEFAULT;
+        const out = { ...AJUSTES_DEFAULT };
+        for (const k of Object.keys(AJUSTES_DEFAULT)) {
+            if (typeof guardados[k] === typeof AJUSTES_DEFAULT[k]) out[k] = guardados[k];
+        }
+        if (out.duration < 5 || out.duration > 120) out.duration = AJUSTES_DEFAULT.duration;
+        return out;
+    } catch {
+        return AJUSTES_DEFAULT;
+    }
+};
+
+// Ejemplo que se muestra en el cuadro para pegar preguntas como texto.
+const EJEMPLO_TEXTO = `¿Cuál es el órgano más grande del cuerpo humano?
+a) El corazón
+b) El hígado
+*c) La piel
+d) Los pulmones
+Explicación: La piel cubre toda la superficie externa del cuerpo.
+
+¿Cuántos pares de nervios craneales hay?
+a) 10
+*b) 12
+c) 31
+d) 8`;
 
 // Helper: detect whether an avatar value is an image (path/data) or an emoji
 const isImageAvatar = (value) =>
     typeof value === 'string' && (value.startsWith('data:image') || value.startsWith('/') || value.startsWith('http') || value.includes('.png'));
+
+// Examen corto para probar el juego sin escribir nada.
+const DEMO_QUESTIONS = [
+    {
+        text: "¿Cuál es el órgano más grande del cuerpo humano?",
+        options: ["El corazón", "El hígado", "La piel", "Los pulmones"],
+        correctIndex: 2,
+        explanation: "La piel cubre toda la superficie externa del cuerpo.",
+    },
+    {
+        text: "¿Cuántos pares de nervios craneales hay?",
+        options: ["10", "12", "31", "8"],
+        correctIndex: 1,
+        explanation: "Son 12 pares, del olfatorio (I) al hipogloso (XII).",
+    },
+    {
+        text: "¿Qué hormona baja la glucosa en sangre?",
+        options: ["Glucagón", "Cortisol", "Insulina", "Adrenalina"],
+        correctIndex: 2,
+        explanation: "La insulina, producida por las células beta del páncreas.",
+    },
+];
 
 const emptyJokers = () => ({ fifty: false, shield: false, freeze: false });
 
@@ -74,6 +142,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     // Biblioteca local de exámenes (IndexedDB)
     const [savedExams, setSavedExams] = useState([]);
     const [examName, setExamName] = useState('');
+    const [pasteText, setPasteText] = useState('');
     const [currentExamId, setCurrentExamId] = useState(null);
 
     const [exam, setExam] = useState(null);
@@ -88,16 +157,10 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     const [showMusicMenu, setShowMusicMenu] = useState(false);
 
     // Game show settings
-    const [settings, setSettings] = useState({
-        timer: true,
-        rebote: true,
-        jokers: true,
-        suspense: true,
-        duration: 25,
-        quickMode: false,
-        shuffleQuestions: false,
-        shuffleOptions: true,
-    });
+    const [settings, setSettings] = useState(cargarAjustes);
+    useEffect(() => {
+        try { localStorage.setItem(AJUSTES_KEY, JSON.stringify(settings)); } catch { /* sin almacenamiento */ }
+    }, [settings]);
 
     const [timeLeft, setTimeLeft] = useState(0);
     const [isTimerActive, setIsTimerActive] = useState(false);
@@ -144,6 +207,14 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
     const timerRef = useRef(null);
     const handleTimeOutRef = useRef(null);
+    // Pase al rebote programado tras un fallo o un tiempo agotado. Se guarda
+    // para cancelarlo si el examen se cierra antes: si no, el rebote arrancaba
+    // un reloj y sonaba el zumbido en la pantalla inicial.
+    const roboTimeoutRef = useRef(null);
+    const cancelRobo = () => {
+        clearTimeout(roboTimeoutRef.current);
+        roboTimeoutRef.current = null;
+    };
     const audioRef = useRef(audio);
 
     const validateExamJSON = (data) => {
@@ -225,6 +296,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     useEffect(() => {
         if (!exam) audio.stop();
         stopTimer();
+        cancelRobo();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [exam]);
 
@@ -236,7 +308,10 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
     // Al salir de la pestaña con un examen a medias, apaga la música de espera.
     useEffect(() => () => audioRef.current.stop(), []);
-    useEffect(() => () => zoomTimers.current.forEach(clearTimeout), []);
+    useEffect(() => () => {
+        zoomTimers.current.forEach(clearTimeout);
+        clearTimeout(roboTimeoutRef.current);
+    }, []);
 
     // Si el navegador sale de pantalla completa (Esc), el escenario se cierra con él.
     useEffect(() => {
@@ -368,7 +443,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         // rebote, la pregunta se cierra en vez de encadenar rebotes sin fin.
         if (settings.rebote && !roboTeam) {
             setFeedback({ type: 'incorrect_temporary', msg: `⏳ ¡TIEMPO AGOTADO para ${activeTeam || 'el equipo'}! Pasando al rebote...` });
-            setTimeout(startRoboPhase, 1800);
+            roboTimeoutRef.current = setTimeout(() => { roboTimeoutRef.current = null; startRoboPhase(); }, 1800);
         } else {
             setRoboTeam(null);
             setFeedback({ type: 'incorrect', msg: '⏳ ¡TIEMPO AGOTADO! ' + RNG.getFlavor('wrong'), explanation: question?.explanation || "" });
@@ -438,7 +513,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                 setSetupPhase('avatar');
             } catch (err) {
                 audio.playSFX('incorrect');
-                await alert("Error de Archivo", err.message || "El archivo JSON no es válido o tiene un formato incorrecto.");
+                await alert("Error en el archivo", err.message || "El archivo JSON no es válido o tiene un formato incorrecto.");
             }
         };
         reader.readAsText(file);
@@ -537,7 +612,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             setSetupPhase('avatar');
         } catch (err) {
             audio.playSFX('incorrect');
-            await alert("Error en Examen", err.message || "Las preguntas no son válidas.");
+            await alert("Error en el examen", err.message || "Las preguntas no son válidas.");
         }
     };
 
@@ -557,8 +632,34 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             audio.playSFX('correct');
         } catch (err) {
             audio.playSFX('incorrect');
-            alert("Error al Exportar", err.message || "Las preguntas tienen errores y no se pueden exportar.");
+            alert("Error al exportar", err.message || "Las preguntas tienen errores y no se pueden exportar.");
         }
+    };
+
+    const playDemo = () => {
+        setExam(buildExam(DEMO_QUESTIONS));
+        setEditedQuestions(DEMO_QUESTIONS);
+        setExamName('Examen de ejemplo');
+        setCurrentExamId(null);
+        setCurrentQuestion(0);
+        setFeedback(null);
+        resetScoreboards();
+        audio.playSFX('intro');
+        setSetupPhase('avatar');
+    };
+
+    // Pegar preguntas en texto: se revisan en el editor antes de jugar.
+    const importPasted = async () => {
+        const { questions, errors } = parseExamText(pasteText);
+        if (errors.length > 0) {
+            audio.playSFX('incorrect');
+            return await alert('Revisa el texto', errors.slice(0, 3).join(' '));
+        }
+        setEditedQuestions(questions);
+        setExamName('');
+        setCurrentExamId(null);
+        audio.playSFX('click');
+        setSetupPhase('edit');
     };
 
     const startEditing = () => {
@@ -577,6 +678,11 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     }, []);
 
     useEffect(() => { refreshExams(); }, [refreshExams]);
+    // El respaldo puede traer exámenes nuevos mientras esta pestaña está abierta.
+    useEffect(() => {
+        window.addEventListener('examenes-cambiaron', refreshExams);
+        return () => window.removeEventListener('examenes-cambiaron', refreshExams);
+    }, [refreshExams]);
 
     const saveToLibrary = async () => {
         try {
@@ -652,7 +758,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     // ---- Gameplay ----
     const nextTurn = async (isLast = isLastQuestion) => {
         if (teams.length === 0) {
-            return await alert("Sin Equipos", "Ingresa nombres o equipos en la pestaña Sorteo para asignar turnos.");
+            return await alert("Sin equipos", "Ingresa nombres o equipos en la pestaña Sorteo para asignar turnos.");
         }
 
         setActiveJoker(null);
@@ -888,7 +994,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             if (!isRobo && settings.rebote) {
                 audio.playSFX('incorrect');
                 setFeedback({ type: 'incorrect_temporary', msg: `¡Incorrecto para ${team}!${shieldMsg}${wagerMsg} Pasando al rebote...` });
-                setTimeout(startRoboPhase, 1800);
+                roboTimeoutRef.current = setTimeout(() => { roboTimeoutRef.current = null; startRoboPhase(); }, 1800);
             } else {
                 audio.playSFX('incorrect_heavy');
                 setFeedback({
@@ -934,9 +1040,9 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     const renderAvatar = (team, size = 24) => {
         const av = teamAvatars[team];
         if (isImageAvatar(av)) {
-            return <img src={av} alt={team} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover' }} />;
+            return <img src={av} alt={team} className={`avatar-img av-${size}`} />;
         }
-        return <span style={{ fontSize: `${size * 0.8}px`, lineHeight: 1 }}>{av || '👤'}</span>;
+        return <span className={`avatar-emoji av-${size}`}>{av || '👤'}</span>;
     };
 
     const fmtClock = (secs) => {
@@ -963,33 +1069,14 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
     const showQuestionBlock = question && (activeTeam || roboTeam) && (!isLastQuestion || wagerConfirmed || roboTeam);
 
-    // Projector mode: question + options take a wide main column with bigger
-    // text; ranking and board collapse into a narrow side column.
-    const dashStyle = isStage
-        ? {
-            display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1.55fr) minmax(0, 1fr)',
-            gridTemplateRows: 'auto minmax(0, 1fr) auto',
-            gridTemplateAreas: '"main clock" "main board" "main rank"',
-            gap: 'clamp(0.5rem, 1.2vw, 1.4rem)',
-            alignItems: 'stretch'
-        }
-        : {
-            display: 'grid',
-            gridTemplateColumns: 'minmax(100px, 0.6fr) 2fr 1.6fr',
-            gap: 'clamp(0.5rem, 1.2vw, 1.5rem)',
-            alignItems: 'start'
-        };
-    const questionFont = isStage ? 'clamp(1.5rem, 3vw, 3.4rem)' : 'clamp(1.05rem, 2.1vw, 2rem)';
-    const optionFont = isStage ? 'clamp(1.15rem, 2.1vw, 2.4rem)' : 'clamp(0.95rem, 1.5vw, 1.45rem)';
 
     return (
         <div className="grid">
-            <div className={`card full-width${isStage ? ' exam-stage' : ''}`} style={{ gridColumn: 'span 2' }}>
-                <div className="row" style={{ justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+            <div className={`card full-width exam-card${isStage ? ' exam-stage' : ''}`}>
+                <div className="row exam-head">
                     <h2>{isStage && currentQuestion >= 0 ? `Pregunta ${currentQuestion + 1} / ${exam.questions.length}` : setupPhase === 'upload' ? 'Preparar examen' : 'Examen grupal'}</h2>
-                    <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                        <div style={{ position: 'relative' }}>
+                    <div className="groupexam-1" >
+                        <div className="groupexam-2" >
                             <button
                                 className="btn"
                                 aria-expanded={showMusicMenu}
@@ -1006,17 +1093,16 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     <motion.div
                                         initial={{ opacity: 0, y: -10 }}
                                         animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -10 }}
-                                        style={{ position: 'absolute', top: '100%', right: 0, marginTop: '10px', background: 'var(--bg)', border: '3px solid var(--line)', padding: '12px', borderRadius: '16px', zIndex: 1000, display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '230px', boxShadow: '0 15px 30px rgba(0,0,0,0.3)' }}
+                                        exit={{ opacity: 0, y: -10 }} className="groupexam-3" 
                                     >
-                                        <div style={{ fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '2px', color: 'var(--muted)' }}>Elegir Pista:</div>
+                                        <div className="groupexam-4" >Elegir pista:</div>
                                         {Object.entries(WAITING_TRACKS).map(([key, track]) => (
-                                            <button key={key} style={{ padding: '8px', background: selectedTrack === key ? 'var(--primary)' : 'transparent', color: selectedTrack === key ? 'white' : 'var(--text)', border: 'none', borderRadius: '8px', cursor: 'pointer', textAlign: 'left', fontWeight: selectedTrack === key ? 'bold' : 'normal' }} onClick={() => { setSelectedTrack(key); audio.play(key); }}>
+                                            <button key={key} className={`track-btn${selectedTrack === key ? ' is-selected' : ''}`} onClick={() => { setSelectedTrack(key); audio.play(key); }}>
                                                 {track.name}
                                             </button>
                                         ))}
-                                        <div className="divider" style={{ margin: '6px 0' }}></div>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <div className="divider groupexam-5" ></div>
+                                        <div className="groupexam-6" >
                                             <button className="btn btn-sm" onClick={toggleMute} aria-label={isMuted ? 'Activar sonido' : 'Silenciar'}>
                                                 {isMuted ? <VolumeX size={16} aria-hidden /> : <Volume2 size={16} aria-hidden />}
                                             </button>
@@ -1027,11 +1113,10 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                                     const v = parseFloat(e.target.value);
                                                     audio.changeVolume(v);
                                                     setIsMuted(v === 0);
-                                                }}
-                                                style={{ flex: 1 }}
+                                                }} className="compartido-11" 
                                             />
                                         </div>
-                                        <button className="btn" style={{ padding: '6px', marginTop: '4px' }} onClick={() => { audio.stop(); }}>
+                                        <button className="btn groupexam-7"  onClick={() => { audio.stop(); }}>
                                             <Square size={14} aria-hidden /> Detener música
                                         </button>
                                     </motion.div>
@@ -1040,7 +1125,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                         </div>
                         {setupPhase === 'game' && (
                             <button className="btn danger" onClick={async () => {
-                                if (await confirm('¿Cerrar Examen?', '¿Seguro que quieres cerrar el examen? Se perderá el progreso.')) {
+                                if (await confirm('¿Cerrar el examen?', '¿Seguro que quieres cerrar el examen? Se perderá el progreso.')) {
                                     setExam(null);
                                     setSetupPhase('upload');
                                 }
@@ -1061,11 +1146,24 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                 {/* ===================== UPLOAD PHASE ===================== */}
                 {setupPhase === 'upload' && (
                     <div>
-                        <p className="muted" style={{ marginBottom: '1rem' }}>Sube un archivo JSON para gamificar evaluaciones por equipos con música y efectos.</p>
-                        <p>Importa el JSON del examen o utiliza el editor visual para crearlo.</p>
-                        <div className="row" style={{ margin: '15px 0', flexWrap: 'wrap', gap: '10px' }}>
-                            <input type="file" accept=".json" onChange={handleFileUpload} style={{ display: 'none' }} id="json-upload-input" />
-                            <label htmlFor="json-upload-input" className="btn" style={{ cursor: 'pointer' }}>
+                        <p className="muted groupexam-8" >
+                            Crea las preguntas con el editor o sube un archivo JSON. Juegan por equipos, con tablero, música y efectos.
+                        </p>
+                        <p className="exam-teams-line">
+                            Equipos: <strong>{liveTeams.length}</strong> — {liveTeams.slice(0, 6).join(', ')}{liveTeams.length > 6 ? '…' : ''}
+                            <span className="muted"> (se toman de la lista del Sorteo)</span>
+                        </p>
+                        <ol className="exam-steps" aria-label="Cómo funciona">
+                            <li><strong>Preguntas</strong> — escríbelas en el editor, sube un JSON o usa el ejemplo</li>
+                            <li><strong>Personajes</strong> — cada equipo elige uno (o al azar)</li>
+                            <li><strong>¡A jugar!</strong> — «Asignar turno» y el equipo responde</li>
+                        </ol>
+                        <div className="row groupexam-9" >
+                            <button className="btn good" onClick={playDemo}>
+                                <Play size={16} aria-hidden /> Probar con un ejemplo
+                            </button>
+                            <input type="file" accept=".json" onChange={handleFileUpload} className="compartido-14"  id="json-upload-input" />
+                            <label htmlFor="json-upload-input" className="btn compartido-15" >
                                 <Upload size={16} aria-hidden /> Subir archivo JSON
                             </label>
                             <button className="btn primary" onClick={startEditing}>
@@ -1092,14 +1190,14 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                         </div>
 
                         {savedExams.length > 0 && (
-                            <div style={{ marginBottom: '1rem' }}>
-                                <h3 style={{ marginBottom: '0.5rem' }}>Mis exámenes guardados</h3>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '240px', overflowY: 'auto' }}>
+                            <div className="compartido-6" >
+                                <h3 className="groupexam-8" >Mis exámenes guardados</h3>
+                                <div className="groupexam-10" >
                                     {savedExams.map(ex => (
-                                        <div key={ex.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: 'var(--bg-secondary)', border: '2px solid var(--line)', borderRadius: '12px', flexWrap: 'wrap' }}>
-                                            <div style={{ flex: 1, minWidth: '140px' }}>
-                                                <div style={{ fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ex.name}</div>
-                                                <div className="muted" style={{ fontSize: '0.75rem' }}>{ex.count} pregunta(s)</div>
+                                        <div key={ex.id} className="groupexam-11" >
+                                            <div className="groupexam-12" >
+                                                <div className="compartido-16" >{ex.name}</div>
+                                                <div className="muted compartido-17" >{ex.count} pregunta(s)</div>
                                             </div>
                                             <button className="btn btn-sm good" onClick={() => playSavedExam(ex.id)}><Play size={14} aria-hidden /> Jugar</button>
                                             <button className="btn btn-sm" onClick={() => loadExamToEdit(ex.id)}><Pencil size={14} aria-hidden /> Editar</button>
@@ -1112,9 +1210,9 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                         )}
 
                         {showGuide && (
-                            <div className="smallout" style={{ textAlign: 'left', background: 'var(--bg-secondary)', border: '2px dashed var(--line)', color: 'var(--text)', padding: '1rem', borderRadius: '12px' }}>
+                            <div className="smallout groupexam-13" >
                                 <strong>Estructura requerida:</strong>
-                                <pre style={{ fontSize: '12px', marginTop: '10px', color: 'var(--memphis-purple)', background: 'rgba(0,0,0,0.05)', padding: '10px', borderRadius: '8px' }}>
+                                <pre className="groupexam-14" >
 {`{
   "questions": [
     {
@@ -1127,41 +1225,62 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
   ]
 }`}
                                 </pre>
-                                <div style={{ marginTop: '8px' }}>El campo <strong>image</strong> es opcional (una URL, o añádela desde el editor para incrustarla y que funcione sin conexión).</div>
+                                <div className="groupexam-15" >El campo <strong>image</strong> es opcional (una URL, o añádela desde el editor para incrustarla y que funcione sin conexión).</div>
                             </div>
                         )}
 
+                        <div className="paste-box">
+                            <h3>Pegar preguntas como texto</h3>
+                            <p className="muted">
+                                Escribe la pregunta, una opción por línea con su letra y marca la correcta con <strong>*</strong>.
+                                Separa cada pregunta con una línea en blanco. La línea «Explicación:» es opcional.
+                            </p>
+                            <textarea
+                                rows={8}
+                                value={pasteText}
+                                onChange={e => setPasteText(e.target.value)}
+                                placeholder={EJEMPLO_TEXTO}
+                                aria-label="Preguntas en texto"
+                            />
+                            <div className="row groupexam-16" >
+                                <button className="btn primary" onClick={importPasted} disabled={!pasteText.trim()}>
+                                    <PencilRuler size={16} aria-hidden /> Revisar en el editor
+                                </button>
+                                <button className="btn" onClick={() => setPasteText(EJEMPLO_TEXTO)}>Usar ejemplo</button>
+                            </div>
+                        </div>
+
                         <div className="divider"></div>
                         <h3>Ajustes del juego</h3>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '10px' }}>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                        <div className="settings-grid">
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.timer} onChange={e => setSettings({ ...settings, timer: e.target.checked })} />
                                 Temporizador ({settings.duration}s)
                             </label>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.rebote} onChange={e => setSettings({ ...settings, rebote: e.target.checked })} />
-                                Sistema de Rebote
+                                Rebote a otro equipo si fallan
                             </label>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.jokers} onChange={e => setSettings({ ...settings, jokers: e.target.checked })} />
-                                Comodines (50/50, Escudo, Congelar)
+                                Comodines (50/50, escudo, congelar)
                             </label>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.suspense} onChange={e => setSettings({ ...settings, suspense: e.target.checked })} />
-                                Suspenso (Redoble)
+                                Suspenso (redoble)
                             </label>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.quickMode} onChange={e => setSettings({ ...settings, quickMode: e.target.checked })} />
-                                Modo Rápido (Sin Tiempo)
+                                Modo rápido (sin tiempo)
                             </label>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.shuffleQuestions} onChange={e => setSettings({ ...settings, shuffleQuestions: e.target.checked })} />
-                                Barajar Preguntas
+                                Barajar preguntas
                             </label>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.shuffleOptions} onChange={e => setSettings({ ...settings, shuffleOptions: e.target.checked })} />
                                 <span>
-                                    Barajar Respuestas
+                                    Barajar respuestas
                                     <span className="setting-hint">Cambia el orden de A, B, C, D en cada pregunta</span>
                                 </span>
                             </label>
@@ -1182,84 +1301,80 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                 {/* ===================== EDIT PHASE ===================== */}
                 {setupPhase === 'edit' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '1rem' }}>
-                        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-                            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div className="groupexam-17" >
+                        <div className="row groupexam-18" >
+                            <div className="groupexam-19" >
                                 <button className="btn" onClick={addQuestion}><Plus size={16} aria-hidden /> Añadir pregunta</button>
                                 <button className="btn primary" onClick={saveAndStart}><Play size={16} aria-hidden /> Guardar y jugar</button>
                                 <input
                                     type="text"
                                     value={examName}
                                     onChange={e => setExamName(e.target.value)}
-                                    placeholder="Nombre del examen"
-                                    style={{ minWidth: '150px' }}
+                                    placeholder="Nombre del examen" className="groupexam-20" 
                                 />
                                 <button className="btn" onClick={saveToLibrary} disabled={editedQuestions.length === 0}><Save size={16} aria-hidden /> Guardar en biblioteca</button>
                                 <button className="btn" onClick={newExamDraft} title="Empezar un examen nuevo en blanco">🆕 Nuevo</button>
                                 <button className="btn" onClick={exportExamJSON} disabled={editedQuestions.length === 0}><Download size={16} aria-hidden /> Exportar JSON</button>
-                                <span className="pill" style={{ fontSize: '0.8rem' }}>{editedQuestions.length} pregunta{editedQuestions.length !== 1 ? 's' : ''}</span>
+                                <span className="pill compartido-18" >{editedQuestions.length} pregunta{editedQuestions.length !== 1 ? 's' : ''}</span>
                             </div>
                             <button className="btn" onClick={() => setSetupPhase('upload')}><ArrowLeft size={16} aria-hidden /> Volver</button>
                         </div>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem', maxHeight: '60vh', overflowY: 'auto', paddingRight: '5px' }}>
+                        <div className="groupexam-21" >
                             {editedQuestions.map((q, qIdx) => (
-                                <div key={qIdx} className="card" style={{ background: 'var(--bg-secondary)', border: '2px solid var(--line)', padding: '1rem', position: 'relative', marginBottom: '0.5rem' }}>
-                                    <div className="row" style={{ justifyContent: 'space-between', marginBottom: '0.8rem', flexWrap: 'wrap', gap: '8px' }}>
-                                        <h4 style={{ margin: 0, color: 'var(--primary)', fontWeight: 900 }}>Pregunta #{qIdx + 1}</h4>
-                                        <div style={{ display: 'flex', gap: '6px' }}>
-                                            <button className="btn" style={{ padding: '2px 8px', fontSize: '0.8rem' }} disabled={qIdx === 0} onClick={() => moveQuestion(qIdx, -1)} title="Subir">▲</button>
-                                            <button className="btn" style={{ padding: '2px 8px', fontSize: '0.8rem' }} disabled={qIdx === editedQuestions.length - 1} onClick={() => moveQuestion(qIdx, 1)} title="Bajar">▼</button>
-                                            <button className="btn" style={{ padding: '2px 8px', fontSize: '0.8rem' }} onClick={() => duplicateQuestion(qIdx)} title="Duplicar">⧉ Duplicar</button>
+                                <div key={qIdx} className="card groupexam-22" >
+                                    <div className="row groupexam-23" >
+                                        <h4 className="groupexam-24" >Pregunta #{qIdx + 1}</h4>
+                                        <div className="groupexam-25" >
+                                            <button className="btn groupexam-26"  disabled={qIdx === 0} onClick={() => moveQuestion(qIdx, -1)} title="Subir">▲</button>
+                                            <button className="btn groupexam-26"  disabled={qIdx === editedQuestions.length - 1} onClick={() => moveQuestion(qIdx, 1)} title="Bajar">▼</button>
+                                            <button className="btn groupexam-26"  onClick={() => duplicateQuestion(qIdx)} title="Duplicar">⧉ Duplicar</button>
                                             {editedQuestions.length > 1 && (
                                                 <button className="btn btn-sm danger" onClick={() => removeQuestion(qIdx)}>✕ Eliminar</button>
                                             )}
                                         </div>
                                     </div>
 
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.8rem' }}>
-                                        <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Texto de la Pregunta:</label>
+                                    <div className="groupexam-27" >
+                                        <label className="groupexam-28" >Texto de la pregunta:</label>
                                         <input
                                             type="text"
                                             placeholder="Escribe la pregunta aquí..."
                                             value={q.text}
-                                            onChange={e => updateQuestion(qIdx, 'text', e.target.value)}
-                                            style={{ width: '100%', padding: '8px', border: '1px solid var(--line)', borderRadius: '8px', background: 'var(--bg)', color: 'var(--text)' }}
+                                            onChange={e => updateQuestion(qIdx, 'text', e.target.value)} className="groupexam-29" 
                                         />
                                     </div>
 
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.8rem' }}>
-                                        <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Imagen (opcional):</label>
+                                    <div className="groupexam-27" >
+                                        <label className="groupexam-28" >Imagen (opcional):</label>
                                         {q.image ? (
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                                                <img src={q.image} alt="Vista previa" style={{ maxHeight: '90px', maxWidth: '160px', borderRadius: '8px', border: '2px solid var(--line)', objectFit: 'cover' }} />
+                                            <div className="groupexam-30" >
+                                                <img src={q.image} alt="Vista previa" className="groupexam-31"  />
                                                 <button className="btn btn-sm danger" onClick={() => updateQuestion(qIdx, 'image', null)}>✕ Quitar imagen</button>
                                             </div>
                                         ) : (
                                             <div>
-                                                <input type="file" accept="image/*" style={{ display: 'none' }} id={`q-img-${qIdx}`} onChange={e => handleQuestionImage(qIdx, e.target.files?.[0])} />
-                                                <label htmlFor={`q-img-${qIdx}`} className="btn" style={{ cursor: 'pointer', padding: '4px 10px', fontSize: '0.8rem' }}><ImagePlus size={14} aria-hidden /> Añadir imagen</label>
+                                                <input type="file" accept="image/*" className="compartido-14"  id={`q-img-${qIdx}`} onChange={e => handleQuestionImage(qIdx, e.target.files?.[0])} />
+                                                <label htmlFor={`q-img-${qIdx}`} className="btn groupexam-32" ><ImagePlus size={14} aria-hidden /> Añadir imagen</label>
                                             </div>
                                         )}
                                     </div>
 
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.8rem' }}>
-                                        <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Opciones (marca la correcta):</label>
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                    <div className="groupexam-27" >
+                                        <label className="groupexam-28" >Opciones (marca la correcta):</label>
+                                        <div className="compartido-19" >
                                             {q.options.map((opt, oIdx) => (
-                                                <div key={oIdx} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                                <div key={oIdx} className="groupexam-33" >
                                                     <input
                                                         type="radio"
                                                         name={`correct-${qIdx}`}
                                                         checked={q.correctIndex === oIdx}
-                                                        onChange={() => updateQuestion(qIdx, 'correctIndex', oIdx)}
-                                                        style={{ cursor: 'pointer', width: '18px', height: '18px' }}
+                                                        onChange={() => updateQuestion(qIdx, 'correctIndex', oIdx)} className="groupexam-34" 
                                                     />
                                                     <input
                                                         type="text"
                                                         value={opt}
-                                                        onChange={e => updateOption(qIdx, oIdx, e.target.value)}
-                                                        style={{ flex: 1, padding: '6px 10px', border: '1px solid var(--line)', borderRadius: '6px', background: 'var(--bg)', color: 'var(--text)' }}
+                                                        onChange={e => updateOption(qIdx, oIdx, e.target.value)} className="groupexam-35" 
                                                     />
                                                     {q.options.length > 2 && (
                                                         <button className="btn btn-sm danger" onClick={() => removeOption(qIdx, oIdx)}>✕</button>
@@ -1268,20 +1383,19 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                             ))}
                                         </div>
                                         {q.options.length < 4 && (
-                                            <button className="btn" style={{ alignSelf: 'flex-start', marginTop: '5px', padding: '4px 10px', fontSize: '0.8rem' }} onClick={() => addOption(qIdx)}>
+                                            <button className="btn groupexam-36"  onClick={() => addOption(qIdx)}>
                                                 <Plus size={14} aria-hidden /> Añadir opción
                                             </button>
                                         )}
                                     </div>
 
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                                        <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Explicación Didáctica (opcional):</label>
+                                    <div className="groupexam-37" >
+                                        <label className="groupexam-28" >Explicación didáctica (opcional):</label>
                                         <textarea
                                             placeholder="Explica por qué esta es la respuesta correcta para retroalimentar a la clase..."
                                             value={q.explanation || ""}
                                             onChange={e => updateQuestion(qIdx, 'explanation', e.target.value)}
-                                            rows="2"
-                                            style={{ width: '100%', padding: '8px', border: '1px solid var(--line)', borderRadius: '8px', background: 'var(--bg)', color: 'var(--text)', resize: 'vertical' }}
+                                            rows="2" className="groupexam-38" 
                                         />
                                     </div>
                                 </div>
@@ -1294,6 +1408,10 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                 {setupPhase === 'avatar' && (
                     <AvatarSelector
                         teams={teams}
+                        onBack={() => {
+                            setExam(null);
+                            setSetupPhase('upload');
+                        }}
                         onComplete={(selections) => {
                             setTeamAvatars(selections);
                             setSetupPhase('game');
@@ -1304,11 +1422,11 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                 {/* ===================== GAME PHASE ===================== */}
                 {setupPhase === 'game' && exam && currentQuestion >= 0 && (
-                    <div className="game-dashboard" style={dashStyle}>
+                    <div className={`game-dashboard${isStage ? ' is-stage' : ''}`}>
                         {/* RANKING */}
-                        <div className="card exam-rank" style={{ gridArea: isStage ? 'rank' : undefined, ...(isStage ? { maxHeight: '30vh', overflowY: 'auto' } : {}), padding: 'clamp(0.4rem, 1vw, 1rem)', marginBottom: 0, display: 'flex', flexDirection: 'column', gap: '0.4rem', border: '3px solid var(--line)' }}>
-                            <h4 style={{ margin: '0 0 0.2rem 0', textTransform: 'uppercase', fontSize: isStage ? 'clamp(0.8rem, 1.1vw, 1.2rem)' : '0.65rem', opacity: 0.7 }}>🏆 Clasificación</h4>
-                            <div style={{ display: 'grid', gridTemplateColumns: isStage && teams.length > 4 ? '1fr 1fr' : '1fr', gap: 'clamp(4px, 0.5vh, 8px)' }}>
+                        <div className={`card exam-rank${isStage ? ' is-stage' : ''}`}>
+                            <h4 className={`exam-rank-title${isStage ? ' is-stage' : ''}`}>🏆 Clasificación</h4>
+                            <div className={`exam-rank-list${isStage && teams.length > 4 ? ' two-cols' : ''}`}>
                                 <AnimatePresence>
                                     {Object.entries(scores)
                                         .sort((a, b) => b[1] - a[1])
@@ -1317,36 +1435,22 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                             const isActive = (roboTeam || activeTeam) === team;
                                             const racha = streaks[team] || 0;
                                             return (
-                                                <motion.div key={team} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} style={{
-                                                    padding: isStage ? 'clamp(2px, 0.4vh, 6px) 10px' : 'clamp(3px, 0.6vh, 6px) 6px',
-                                                    background: isActive ? 'var(--primary)' : 'var(--bg-secondary)',
-                                                    color: isActive ? 'white' : 'var(--text)',
-                                                    border: isActive ? '2px solid var(--text)' : '2px solid var(--line)',
-                                                    borderRadius: '10px',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: isStage ? '10px' : '5px',
-                                                    fontSize: isStage ? 'clamp(0.8rem, 2.1vh, 1.5rem)' : 'clamp(0.6rem, 1.1vw, 0.75rem)',
-                                                    boxShadow: isActive ? '0 8px 12px rgba(0,0,0,0.2)' : 'none',
-                                                    transition: 'background 0.3s ease, box-shadow 0.3s ease',
-                                                    position: 'relative',
-                                                    minWidth: 0
-                                                }}>
-                                                    <span style={{ display: 'flex', alignItems: 'center' }}>{renderAvatar(team, isStage ? 30 : 24)}</span>
+                                                <motion.div key={team} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className={`exam-rank-item${isStage ? ' is-stage' : ''}${isActive ? ' is-active' : ''}`}>
+                                                    <span className="exam-rank-avatar">{renderAvatar(team, isStage ? 30 : 24)}</span>
                                                     {isStage ? (
                                                         <>
-                                                            <div style={{ flex: 1, minWidth: 0, fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                            <div className="exam-rank-name is-stage">
                                                                 {idx + 1}. {team}{racha >= 2 ? ` 🔥${racha}` : ''}
                                                             </div>
-                                                            <div style={{ fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>{val} XP</div>
+                                                            <div className="exam-rank-xp">{val} XP</div>
                                                         </>
                                                     ) : (
-                                                        <div style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                                            <div style={{ fontSize: '0.55rem', opacity: 0.7, fontWeight: 900 }}>RANK {idx + 1}</div>
-                                                            <div style={{ fontWeight: 900 }}>{val} XP{racha >= 2 ? ` 🔥${racha}` : ''}</div>
+                                                        <div className="exam-rank-name">
+                                                            <div className="exam-rank-label">RANK {idx + 1}</div>
+                                                            <div className="exam-rank-xp">{val} XP{racha >= 2 ? ` 🔥${racha}` : ''}</div>
                                                         </div>
                                                     )}
-                                                    {isActive && <div className="pulse" style={{ width: '8px', height: '8px', background: 'white', borderRadius: '50%' }}></div>}
+                                                    {isActive && <div className="pulse exam-rank-dot"></div>}
                                                 </motion.div>
                                             );
                                         })}
@@ -1356,7 +1460,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                         {/* RELOJ (solo en el escenario): siempre a la vista junto al tablero */}
                         {isStage && settings.timer && !settings.quickMode && (
-                            <div className={`exam-clock${isTimerActive && timeLeft <= 5 ? ' urgent' : ''}`} style={{ gridArea: 'clock' }}>
+                            <div className={`exam-clock${isTimerActive && timeLeft <= 5 ? ' urgent' : ''}`}>
                                 <div className="exam-clock-row">
                                     <span className="exam-clock-label">⏱️ Tiempo</span>
                                     <span className="exam-clock-digits" aria-live="off">{fmtClock(isTimerActive || timeLeft > 0 ? timeLeft : settings.duration)}</span>
@@ -1370,20 +1474,17 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     )}
                                 </div>
                                 <div className="exam-clock-bar">
-                                    <div style={{
-                                        width: isTimerActive ? `${Math.min(100, (timeLeft / settings.duration) * 100)}%` : '0%',
-                                        height: '100%',
-                                        background: timeLeft <= 5 ? 'var(--error)' : 'var(--good)',
-                                        transition: 'width 1s linear'
-                                    }} />
+                                    <div
+                                        className={`exam-clock-fill w-${isTimerActive ? Math.round(Math.min(100, (timeLeft / settings.duration) * 100)) : 0}${timeLeft <= 5 ? ' is-urgent' : ''}`}
+                                    />
                                 </div>
                             </div>
                         )}
 
                         {/* TABLERO */}
-                        <div style={{ gridArea: isStage ? 'board' : undefined, display: 'flex', flexDirection: 'column', gap: '0.4rem', minHeight: 0 }}>
+                        <div className="exam-board-col">
                             <div className={isStage ? 'board-slot' : undefined}>
-                            <div className={isStage ? 'board-frame' : undefined} style={isStage ? undefined : { background: 'var(--bg-secondary)', padding: '5px', borderRadius: '18px', border: '4px solid var(--line)', boxShadow: '0 10px 25px rgba(0,0,0,0.2)', width: '100%' }}>
+                            <div className={isStage ? 'board-frame' : 'board-plain'}>
                                 <BoardGame
                                     teams={teams}
                                     totalSteps={100}
@@ -1395,26 +1496,21 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                 />
                             </div>
                             </div>
-                            {!isStage && <div className="row" style={{ justifyContent: 'space-between', color: 'var(--text)', fontWeight: 'bold', fontSize: 'clamp(0.8rem, 1.3vw, 1.15rem)', padding: '0 0.2rem' }}>
+                            {!isStage && <div className="row exam-progress-line">
                                 <span>📺 Pregunta {currentQuestion + 1} / {exam.questions.length}</span>
-                                <span style={{ color: 'var(--primary)' }}>{Math.round(((currentQuestion + 1) / exam.questions.length) * 100)}% Completado</span>
+                                <span className="groupexam-39" >{Math.round(((currentQuestion + 1) / exam.questions.length) * 100)}% Completado</span>
                             </div>}
                         </div>
 
                         {/* RIGHT: QUESTIONS & CONTROLS */}
-                        <div className={isStage ? 'exam-main' : undefined} style={{ gridArea: isStage ? 'main' : undefined, display: 'flex', flexDirection: 'column', gap: 'clamp(0.35rem, 0.7vh, 1rem)', ...(isStage ? { minHeight: 0, overflow: 'hidden' } : {}) }}>
+                        <div className={`exam-main-col${isStage ? ' exam-main' : ''}`}>
                             {settings.timer && !isStage && (
-                                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                    <div className="timer-bar-container" style={{ flex: 1, height: 'clamp(10px, 1.5vh, 14px)', background: 'rgba(0,0,0,0.1)', border: '2px solid var(--line)', borderRadius: '8px', overflow: 'hidden' }}>
-                                        <div className="timer-bar" style={{
-                                            width: isTimerActive ? `${(timeLeft / settings.duration) * 100}%` : '0%',
-                                            height: '100%',
-                                            background: timeLeft <= 5 ? 'var(--error)' : 'var(--good)',
-                                            transition: 'width 1s linear'
-                                        }}></div>
+                                <div className="groupexam-40" >
+                                    <div className="timer-bar-container exam-timer-track">
+                                        <div className={`timer-bar w-${isTimerActive ? Math.round(Math.min(100, (timeLeft / settings.duration) * 100)) : 0}${timeLeft <= 5 ? ' is-urgent' : ''}`}></div>
                                     </div>
                                     {isTimerActive && (
-                                        <button className="btn" style={{ padding: '4px 12px', fontSize: '0.8rem', fontWeight: 900, background: 'var(--bg-secondary)', borderColor: 'var(--primary)', color: 'var(--primary)' }} onClick={() => {
+                                        <button className="btn groupexam-41"  onClick={() => {
                                             audio.playSFX('click');
                                             setTimeLeft(prev => prev + 15);
                                         }}>
@@ -1425,16 +1521,16 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                             )}
 
                             {roboTeam && (
-                                <div className="card shake" style={{ background: 'var(--warn)', color: '#000', textAlign: 'center', padding: 'clamp(0.4rem, 0.8vh, 1rem)', marginBottom: 0, border: '4px solid var(--line)', boxShadow: '0 10px 20px rgba(0,0,0,0.2)' }}>
-                                    <h3 style={{ margin: 0, fontSize: 'clamp(0.75rem, 1.3vw, 0.9rem)' }}>🚨 ¡ROBO DE PUNTOS! 🚨</h3>
-                                    <div style={{ fontSize: 'clamp(1rem, 1.8vw, 1.2rem)', fontWeight: 900 }}>{roboTeam}</div>
+                                <div className="card shake groupexam-42" >
+                                    <h3 className="groupexam-43" >🚨 ¡ROBO DE PUNTOS! 🚨</h3>
+                                    <div className="groupexam-44" >{roboTeam}</div>
                                 </div>
                             )}
 
                             {!roboTeam && !activeTeam && !feedback && (
-                                <div className="card" style={{ textAlign: 'center', padding: 'clamp(0.6rem, 1.2vh, 1.5rem)', marginBottom: 0, background: 'var(--bg-secondary)', border: '4px dashed var(--primary)', boxShadow: '0 10px 20px rgba(0,0,0,0.1)' }}>
-                                    <h3 style={{ margin: '0 0 0.5rem 0', color: 'var(--text)', fontSize: 'clamp(0.85rem, 1.4vw, 1rem)' }}>Siguiente Participante</h3>
-                                    <button className="btn primary" style={{ width: '100%', fontSize: 'clamp(1rem, 1.7vw, 1.2rem)', padding: 'clamp(0.5rem, 1vh, 1rem)' }} onClick={() => nextTurn()}>
+                                <div className="card groupexam-45" >
+                                    <h3 className="groupexam-46" >Siguiente participante</h3>
+                                    <button className="btn primary groupexam-47"  onClick={() => nextTurn()}>
                                         🎲 Asignar turno
                                     </button>
                                 </div>
@@ -1442,22 +1538,21 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                             {/* Gran Final wager */}
                             {isLastQuestion && activeTeam && !wagerConfirmed && !feedback && !roboTeam && (
-                                <div className="card" style={{ background: 'var(--bg-secondary)', border: '4px solid var(--primary)', padding: '1rem', textAlign: 'center', boxShadow: '0 10px 25px rgba(0,0,0,0.2)' }}>
-                                    <h3 style={{ margin: 0, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 900 }}>🏆 LA GRAN FINAL 🏆</h3>
-                                    <p style={{ fontSize: '0.85rem', margin: '10px 0', color: 'var(--text)' }}>
+                                <div className="card groupexam-48" >
+                                    <h3 className="groupexam-49" >🏆 LA GRAN FINAL 🏆</h3>
+                                    <p className="groupexam-50" >
                                         Es la última pregunta. El equipo <strong>{activeTeam}</strong> tiene <strong>{scores[activeTeam] || 0} XP</strong>.
                                     </p>
-                                    <div style={{ margin: '15px 0' }}>
-                                        <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '8px' }}>¿Cuántos puntos deseas apostar?</label>
+                                    <div className="groupexam-51" >
+                                        <label className="groupexam-52" >¿Cuántos puntos deseas apostar?</label>
                                         <input
                                             type="range" min="0" max={scores[activeTeam] || 0}
                                             value={wager}
-                                            onChange={e => setWager(parseInt(e.target.value))}
-                                            style={{ width: '100%' }}
+                                            onChange={e => setWager(parseInt(e.target.value))} className="compartido-13" 
                                         />
-                                        <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--primary)', marginTop: '5px' }}>{wager} XP</div>
+                                        <div className="groupexam-53" >{wager} XP</div>
                                     </div>
-                                    <button className="btn primary" style={{ width: '100%' }} onClick={() => {
+                                    <button className="btn primary compartido-13"  onClick={() => {
                                         audio.playSFX('click');
                                         setWagerConfirmed(true);
                                         if (settings.timer && !settings.quickMode) {
@@ -1465,43 +1560,43 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                             setIsTimerActive(true);
                                         }
                                     }}>
-                                        Confirmar Apuesta y Ver Pregunta
+                                        Confirmar apuesta y ver pregunta
                                     </button>
                                 </div>
                             )}
 
                             {/* Active team header + jokers */}
                             {!roboTeam && activeTeam && !feedback && (!isLastQuestion || wagerConfirmed) && (
-                                <div className="card" style={{ background: 'var(--primary)', color: '#fff', border: '4px solid var(--line)', textAlign: isStage ? 'left' : 'center', padding: 'clamp(0.4rem, 0.8vh, 1rem)', marginBottom: 0, boxShadow: '0 15px 30px rgba(0,0,0,0.3)', ...(isStage ? { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem 1.2rem' } : {}) }}>
+                                <div className={`card active-team${isStage ? ' is-stage' : ''}`}>
                                     <div>
-                                    <h3 style={{ margin: 0, textTransform: 'uppercase', letterSpacing: '2px', fontSize: 'clamp(0.7rem, 1.1vw, 0.95rem)' }}>🎙️ PREGUNTA AL AIRE</h3>
-                                    <div style={{ fontSize: isStage ? 'clamp(1.3rem, 4.2vh, 3rem)' : 'clamp(1.3rem, 2vw, 2rem)', fontWeight: 900, lineHeight: 1.1 }}>{activeTeam}</div>
+                                    <h3 className="groupexam-54" >🎙️ PREGUNTA AL AIRE</h3>
+                                    <div className={`team-name${isStage ? ' is-stage' : ''}`}>{activeTeam}</div>
                                     {wagerConfirmed && (
-                                        <div style={{ fontSize: '0.9rem', background: 'rgba(0,0,0,0.2)', padding: '4px', borderRadius: '8px', marginTop: '5px', fontWeight: 'bold' }}>Apuesta: {wager} XP</div>
+                                        <div className="groupexam-55" >Apuesta: {wager} XP</div>
                                     )}
                                     </div>
                                     {settings.jokers && (
-                                        <div style={{ display: 'flex', flexDirection: isStage ? 'row' : 'column', flexWrap: 'wrap', gap: '5px', marginTop: isStage ? 0 : '10px' }}>
+                                        <div className={`jokers${isStage ? ' is-stage' : ''}`}>
                                             {!usedJokers[activeTeam]?.fifty && (
-                                                <button className="btn" style={{ width: isStage ? 'auto' : '100%', padding: isStage ? '8px 14px' : '6px 12px', fontSize: isStage ? 'clamp(0.75rem, 1.05vw, 1.05rem)' : '0.8rem', background: 'var(--bg-secondary)', color: 'var(--text)', borderColor: 'var(--line)', boxShadow: 'none' }} onClick={useFiftyFifty}>
-                                                    🌓 Comodín 50/50
+                                                <button className={`btn joker-btn${isStage ? ' is-stage' : ''}`} onClick={useFiftyFifty}>
+                                                    🌓 50/50
                                                 </button>
                                             )}
                                             {!usedJokers[activeTeam]?.shield && !activeJoker && (
-                                                <button className="btn" style={{ width: isStage ? 'auto' : '100%', padding: isStage ? '8px 14px' : '6px 12px', fontSize: isStage ? 'clamp(0.75rem, 1.05vw, 1.05rem)' : '0.8rem', background: 'var(--bg-secondary)', color: 'var(--text)', borderColor: 'var(--line)', boxShadow: 'none' }} onClick={useShield}>
-                                                    🛡️ Comodín Escudo (No retrocede)
+                                                <button className={`btn joker-btn${isStage ? ' is-stage' : ''}`} onClick={useShield}>
+                                                    🛡️ Escudo (no retrocede)
                                                 </button>
                                             )}
                                             {activeJoker === 'shield' && (
-                                                <div style={{ fontSize: '0.8rem', color: '#ffeb3b', fontWeight: 'bold', marginTop: '5px' }}>🛡️ Escudo Activo para este turno</div>
+                                                <div className="groupexam-56" >🛡️ Escudo activo en este turno</div>
                                             )}
                                             {!usedJokers[activeTeam]?.freeze && settings.timer && isTimerActive && (
-                                                <button className="btn" style={{ width: isStage ? 'auto' : '100%', padding: isStage ? '8px 14px' : '6px 12px', fontSize: isStage ? 'clamp(0.75rem, 1.05vw, 1.05rem)' : '0.8rem', background: 'var(--bg-secondary)', color: 'var(--text)', borderColor: 'var(--line)', boxShadow: 'none' }} onClick={useFreeze}>
-                                                    ⏱️ Congelar Tiempo
+                                                <button className={`btn joker-btn${isStage ? ' is-stage' : ''}`} onClick={useFreeze}>
+                                                    ⏱️ Congelar tiempo
                                                 </button>
                                             )}
                                             {!isTimerActive && usedJokers[activeTeam]?.freeze && (
-                                                <div style={{ fontSize: '0.8rem', color: '#ffeb3b', fontWeight: 'bold', marginTop: '5px' }}>⏱️ Tiempo Congelado para este turno</div>
+                                                <div className="groupexam-56" >⏱️ Tiempo congelado en este turno</div>
                                             )}
                                         </div>
                                     )}
@@ -1510,7 +1605,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                             {/* Question + options */}
                             {showQuestionBlock && (
-                                <div className="exam-content" style={isStage ? { marginTop: 0, flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 'clamp(0.3rem, 0.8vh, 0.7rem)' } : { marginTop: 0 }}>
+                                <div className={`exam-content${isStage ? ' is-stage' : ''}`}>
                                     {isGolden && (
                                         <motion.div
                                             className="golden-ribbon"
@@ -1524,8 +1619,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     <MaybeFit
                                         enabled={isStage}
                                         maxVw={0.04}
-                                        className="exam-question"
-                                        style={{ background: 'var(--bg-secondary)', lineHeight: 1.25, color: 'var(--text)', border: '3px solid var(--line)', boxShadow: '0 8px 16px rgba(0,0,0,0.1)', padding: 'clamp(0.7rem, 1.3vw, 1.4rem)', ...(isStage ? { flex: `${question.text.length + 60} 1 0`, minHeight: 0, marginBottom: 0 } : { fontSize: questionFont }) }}
+                                        className={`exam-question exam-question-box${isStage ? ` is-stage grow-${bucketGrow(question.text.length + 60)}` : ''}`}
                                     >
                                         {question.text}
                                     </MaybeFit>
@@ -1533,74 +1627,36 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                         <img
                                             src={question.image}
                                             alt="Imagen de la pregunta"
-                                            style={{
-                                                display: 'block',
-                                                margin: 'clamp(0.4rem, 0.7vh, 0.8rem) auto 0',
-                                                maxWidth: '100%',
-                                                maxHeight: isStage ? '22vh' : '30vh',
-                                                flex: isStage ? '0 0 auto' : undefined,
-                                                borderRadius: '12px',
-                                                border: '3px solid var(--line)',
-                                                objectFit: 'contain',
-                                            }}
+                                            className={`exam-img${isStage ? ' is-stage' : ''}`}
                                         />
                                     )}
-                                    <MaybeFit enabled={isStage} maxVw={0.032} style={isStage ? { flex: `${question.options.reduce((n, o) => n + String(o).length, 0) + 80} 1 0`, minHeight: 0 } : undefined}>
-                                    <div className="exam-options" style={{ gap: 'clamp(5px, 0.7vh, 10px)', marginTop: isStage ? 0 : 'clamp(0.4rem, 0.7vh, 1rem)' }}>
+                                    <MaybeFit enabled={isStage} maxVw={0.032} className={isStage ? `fit-stage grow-${bucketGrow(question.options.reduce((n, o) => n + String(o).length, 0) + 80)}` : undefined}>
+                                    <div className={`exam-options${isStage ? ' is-stage' : ''}`}>
                                         {question.options.map((opt, i) => {
                                             const isResolved = feedback && feedback.type !== 'incorrect_temporary';
-                                            let bg = 'var(--bg)';
-                                            let fg = 'var(--text)';
-                                            let border = '2px solid var(--line)';
-
-                                            if (isResolved && i === question.correctIndex) {
-                                                bg = 'var(--good)';
-                                                fg = 'white';
-                                                border = '2px solid var(--good)';
-                                            } else if (wrongOptions.includes(i)) {
-                                                bg = 'var(--error)';
-                                                fg = 'white';
-                                                border = '2px solid var(--error)';
-                                            }
 
                                             return (
                                                 <button
                                                     key={i}
                                                     disabled={!!feedback || isRevealing || hiddenOptions.includes(i) || wrongOptions.includes(i)}
-                                                    className="btn exam-option"
-                                                    style={{
-                                                        visibility: hiddenOptions.includes(i) ? 'hidden' : 'visible',
-                                                        width: '100%',
-                                                        border,
-                                                        background: bg,
-                                                        color: fg,
-                                                        padding: isStage ? '0.45em 0.7em' : 'clamp(9px, 1.3vh, 18px)',
-                                                        fontSize: isStage ? '1em' : optionFont,
-                                                        fontWeight: '700',
-                                                        cursor: 'pointer',
-                                                        boxShadow: '0 4px 10px rgba(0,0,0,0.1)',
-                                                        transition: isStage ? 'background 0.2s ease, border-color 0.2s ease' : 'all 0.2s ease',
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        gap: isStage ? '0.5em' : '10px'
-                                                    }}
+                                                    className={`btn exam-option${isStage ? ' is-stage' : ''}${isResolved && i === question.correctIndex ? ' is-correct' : wrongOptions.includes(i) ? ' is-wrong' : ''}${hiddenOptions.includes(i) ? ' is-hidden' : ''}`}
                                                     onClick={() => answer(i, !!roboTeam)}
                                                 >
-                                                    <span style={{ opacity: 0.55, fontWeight: 900, fontSize: isStage ? '0.55em' : 'clamp(0.7rem, 1vw, 1rem)' }}>{i + 1}.</span>
-                                                    <span style={{ flex: 1, textAlign: 'left' }}>{opt}</span>
-                                                    {isResolved && i === question.correctIndex && <span style={{ fontWeight: 900 }}>✓</span>}
+                                                    <span className={`opt-index${isStage ? ' is-stage' : ''}`}>{i + 1}.</span>
+                                                    <span className="groupexam-57" >{opt}</span>
+                                                    {isResolved && i === question.correctIndex && <span className="compartido-2" >✓</span>}
                                                 </button>
                                             );
                                         })}
                                     </div>
                                     </MaybeFit>
                                     {!feedback && !isRevealing && (
-                                        <button className="btn" style={{ width: '100%', marginTop: isStage ? 0 : '8px', minHeight: isStage ? '34px' : undefined, padding: isStage ? '4px' : undefined, flex: isStage ? '0 0 auto' : undefined, fontSize: '0.8rem', background: 'var(--bg-secondary)', color: 'var(--muted)', border: '2px dashed var(--line)' }} onClick={revealAnswer}>
+                                        <button className={`btn reveal-btn${isStage ? ' is-stage' : ''}`} onClick={revealAnswer}>
                                             👁️ Revelar respuesta (sin puntos)
                                         </button>
                                     )}
                                     {!isStage && (
-                                        <div style={{ marginTop: '6px', fontSize: '0.65rem', textAlign: 'center', color: 'var(--muted)' }}>
+                                        <div className="groupexam-58" >
                                             Atajos: teclas 1-{question.options.length} para responder · Enter para continuar
                                         </div>
                                     )}
@@ -1609,41 +1665,33 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                             {/* Resolved feedback */}
                             {feedback && feedback.type !== 'incorrect_temporary' && (
-                                <div className={`smallout ${feedback.type}`} style={{
-                                    background: feedback.type === 'correct' ? 'var(--good)' : feedback.type === 'revealed' ? 'var(--secondary)' : 'var(--error)',
-                                    color: 'white',
-                                    border: '4px solid var(--line)',
-                                    boxShadow: '0 15px 40px rgba(0,0,0,0.3)',
-                                    padding: 'clamp(0.6rem, 1.2vh, 1.5rem)',
-                                    textAlign: 'center',
-                                    ...(isStage ? { display: 'flex', flexDirection: 'column', flex: feedback.explanation ? '0 0 40%' : '0 0 auto', minHeight: 0, overflow: 'hidden' } : {})
-                                }}>
-                                    <MaybeFit enabled={isStage} maxVw={0.024} style={isStage ? { flex: '1 1 auto', minHeight: 0 } : undefined}>
-                                    <div style={{ fontSize: isStage ? '1.2em' : 'clamp(1.1rem, 2vw, 1.8rem)', fontWeight: 900, marginBottom: '0.5rem' }}>{feedback.msg}</div>
+                                <div className={`smallout feedback-box ${feedback.type}${isStage ? ' is-stage' : ''}${isStage && feedback.explanation ? ' has-expl' : ''}`}>
+                                    <MaybeFit enabled={isStage} maxVw={0.024} className={isStage ? 'fb-fit' : undefined}>
+                                    <div className={`fb-msg${isStage ? ' is-stage' : ''}`}>{feedback.msg}</div>
 
                                     {question && (
-                                        <div style={{ fontSize: isStage ? '1em' : 'clamp(1rem, 1.7vw, 1.5rem)', fontWeight: 800, background: 'rgba(0,0,0,0.22)', padding: 'clamp(8px, 1vw, 14px)', borderRadius: '10px', margin: '10px 0' }}>
+                                        <div className={`fb-answer${isStage ? ' is-stage' : ''}`}>
                                             ✅ Respuesta correcta: {question.options[question.correctIndex]}
                                         </div>
                                     )}
 
                                     {feedback.explanation && (
-                                        <div style={{ fontSize: isStage ? '0.85em' : 'clamp(0.95rem, 1.4vw, 1.3rem)', lineHeight: 1.35, background: 'rgba(0,0,0,0.2)', padding: 'clamp(10px, 1.1vw, 16px)', borderRadius: '8px', margin: '10px 0', textAlign: 'left', borderLeft: '4px solid white' }}>
+                                        <div className={`fb-expl${isStage ? ' is-stage' : ''}`}>
                                             <strong>💡 Explicación:</strong> {feedback.explanation}
                                         </div>
                                     )}
                                     </MaybeFit>
 
-                                    <button className="btn primary" style={{ background: 'var(--bg)', color: 'var(--text)', border: '2px solid var(--line)', width: '100%', fontSize: 'clamp(1rem, 1.5vw, 1.3rem)', padding: 'clamp(0.5rem, 1vh, 0.9rem)' }} onClick={advanceAfterFeedback}>
-                                        {isLastQuestion ? '🏆 ¡Ver Gran Final!' : 'Siguiente Pregunta ➡'}
+                                    <button className="btn primary groupexam-59"  onClick={advanceAfterFeedback}>
+                                        {isLastQuestion ? '🏆 ¡Ver la gran final!' : 'Siguiente pregunta ➡'}
                                     </button>
                                 </div>
                             )}
 
                             {/* Temporary "wrong, rebound coming" feedback */}
                             {feedback && feedback.type === 'incorrect_temporary' && (
-                                <div className="card shake" style={{ background: 'var(--error)', color: 'white', textAlign: 'center', padding: '10px', border: '3px solid var(--line)', margin: 0 }}>
-                                    <div style={{ fontWeight: 'bold' }}>{feedback.msg}</div>
+                                <div className="card shake groupexam-60" >
+                                    <div className="groupexam-61" >{feedback.msg}</div>
                                 </div>
                             )}
                         </div>
@@ -1711,37 +1759,28 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                 {/* ===================== RESULTS PHASE ===================== */}
                 {exam && currentQuestion === -1 && (
-                    <div style={{ textAlign: 'center', padding: '1rem' }}>
-                        <h2 style={{ fontSize: '2.5rem', color: 'var(--primary)' }}>🏆 {RNG.getFlavor('final')}</h2>
-                        <div className="podium" style={{ marginTop: '2rem' }}>
+                    <div className="groupexam-62" >
+                        <h2 className="groupexam-63" >🏆 {RNG.getFlavor('final')}</h2>
+                        <div className="podium groupexam-64" >
                             {Object.entries(scores)
                                 .sort((a, b) => b[1] - a[1])
                                 .map(([team, val], i) => (
-                                    <div key={team} className="card" style={{
-                                        margin: '10px 0',
-                                        padding: '1rem',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '1rem',
-                                        justifyContent: 'center',
-                                        background: i === 0 ? 'rgba(var(--primary-rgb), 0.1)' : 'transparent',
-                                        borderColor: i === 0 ? 'var(--primary)' : 'var(--line)'
-                                    }}>
-                                        <span style={{ display: 'flex', alignItems: 'center' }}>{renderAvatar(team, 40)}</span>
+                                    <div key={team} className={`card podium-row${i === 0 ? ' is-first' : ''}`}>
+                                        <span className="groupexam-65" >{renderAvatar(team, 40)}</span>
                                         <div>
-                                            <div style={{ fontSize: '1.2rem', fontWeight: 900 }}>
-                                                {i === 0 ? '🥇 Ganador Absoluto' : i === 1 ? '🥈 Segundo Lugar' : i === 2 ? '🥉 Tercer Lugar' : `#${i + 1}`}
+                                            <div className="groupexam-66" >
+                                                {i === 0 ? '🥇 Primer lugar' : i === 1 ? '🥈 Segundo lugar' : i === 2 ? '🥉 Tercer lugar' : `#${i + 1}`}
                                             </div>
-                                            <div style={{ fontSize: '1.5rem' }}>{team}</div>
-                                            <div className="pill" style={{ display: 'inline-block', marginTop: '5px' }}>{val} XP</div>
+                                            <div className="groupexam-67" >{team}</div>
+                                            <div className="pill groupexam-68" >{val} XP</div>
                                         </div>
                                     </div>
                                 ))}
                         </div>
-                        <div className="row" style={{ justifyContent: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '2rem' }}>
+                        <div className="row groupexam-69" >
                             <button className="btn primary" onClick={replaySameTeams}><RotateCcw size={16} aria-hidden /> Jugar de nuevo (mismos equipos)</button>
                             <button className="btn" onClick={exportResults}><Download size={16} aria-hidden /> Exportar resultados</button>
-                            <button className="btn" onClick={() => { setExam(null); setSetupPhase('upload'); }}>🆕 Nuevo Examen</button>
+                            <button className="btn" onClick={() => { setExam(null); setSetupPhase('upload'); }}>🆕 Nuevo examen</button>
                         </div>
                     </div>
                 )}

@@ -28,17 +28,7 @@ const Dialog = ({ isOpen, title, message, onConfirm, onCancel, type = 'alert' })
                     key="dialog"
                     role={type === 'confirm' ? 'alertdialog' : 'dialog'}
                     aria-modal="true"
-                    aria-labelledby="dialog-title"
-                    style={{
-                        position: 'fixed',
-                        inset: 0,
-                        zIndex: 9999,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: '20px',
-                        pointerEvents: 'none'
-                    }}
+                    aria-labelledby="dialog-title" className="dialog-1" 
                 >
                     <motion.div
                         className="dialog-backdrop"

@@ -17,6 +17,23 @@ const readVar = (name, fallback) => {
   return v || fallback;
 };
 
+// Texto claro u oscuro según lo claro que sea el gajo (contraste legible en
+// cualquier tema). Acepta #rgb, #rrggbb y rgb(...).
+const isDark = (color) => {
+  let r, g, b;
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color);
+  if (hex) {
+    const h = hex[1].length === 3 ? hex[1].split('').map(c => c + c).join('') : hex[1];
+    [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  } else {
+    const m = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/i.exec(color);
+    if (!m) return false;
+    [r, g, b] = m.slice(1, 4).map(Number);
+  }
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) < 0.22;
+};
+
 const Ruleta = ({ items = [] }) => {
   const { playSFX } = useAudio();
   const { alert } = useNotifications();
@@ -47,9 +64,12 @@ const Ruleta = ({ items = [] }) => {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const size = canvas.width;
+    // Las medidas están pensadas para 320 px y se escalan al tamaño real del
+    // lienzo (que se dibuja grande para verse nítido en proyector).
+    const k = size / 320;
     const cx = size / 2;
     const cy = size / 2;
-    const r = cx - 14;
+    const r = cx - 14 * k;
     const opts = options.length > 0 ? options : ['Sin opciones'];
     const n = opts.length;
     const arc = (2 * Math.PI) / n;
@@ -66,10 +86,10 @@ const Ruleta = ({ items = [] }) => {
 
     // Outer glow ring
     ctx.beginPath();
-    ctx.arc(cx, cy, r + 10, 0, 2 * Math.PI);
+    ctx.arc(cx, cy, r + 10 * k, 0, 2 * Math.PI);
     ctx.strokeStyle = secondaryCol;
     ctx.globalAlpha = 0.3;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 4 * k;
     ctx.stroke();
     ctx.globalAlpha = 1.0;
 
@@ -82,56 +102,60 @@ const Ruleta = ({ items = [] }) => {
       ctx.moveTo(cx, cy);
       ctx.arc(cx, cy, r, start, end);
       ctx.closePath();
-      ctx.fillStyle = palette[i % palette.length];
+      const fill = palette[i % palette.length];
+      ctx.fillStyle = fill;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = 2 * k;
       ctx.stroke();
 
-      // Label
+      // Etiqueta: en la mitad izquierda se gira media vuelta para que el
+      // texto nunca quede de cabeza.
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate(start + arc / 2);
-      ctx.textAlign = 'right';
-      const fontSize = Math.max(10, Math.min(15, 120 / n));
-      ctx.font = `bold ${fontSize}px "Outfit Variable", sans-serif`;
-      ctx.fillStyle = textCol;
+      const mid = start + arc / 2;
+      const norm = ((mid % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      const flip = norm > Math.PI / 2 && norm < (3 * Math.PI) / 2;
+      ctx.rotate(flip ? mid + Math.PI : mid);
+      ctx.textAlign = flip ? 'left' : 'right';
+      const fontSize = Math.max(10, Math.min(16, 120 / n)) * k;
+      ctx.font = `700 ${fontSize}px "Outfit Variable", sans-serif`;
+      ctx.fillStyle = isDark(fill) ? '#FFFFFF' : (isDark(textCol) ? textCol : '#1A1A1A');
       const maxChars = Math.max(6, Math.floor(180 / n));
       const label = opt.length > maxChars ? opt.slice(0, maxChars - 1) + '…' : opt;
-      ctx.shadowColor = 'rgba(255,255,255,0.4)';
-      ctx.shadowBlur = 2;
-      ctx.fillText(label, r - 8, fontSize / 3);
+      ctx.fillText(label, flip ? -(r - 10 * k) : r - 10 * k, fontSize / 3);
       ctx.restore();
     });
 
     // Center hub
     ctx.beginPath();
-    ctx.arc(cx, cy, 18, 0, 2 * Math.PI);
+    ctx.arc(cx, cy, 18 * k, 0, 2 * Math.PI);
     ctx.fillStyle = bgCol;
     ctx.fill();
-    ctx.strokeStyle = primaryCol;
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = lineCol;
+    ctx.lineWidth = 3 * k;
     ctx.stroke();
 
     // Pointer at top (12 o'clock)
-    const px = cx + (r + 2) * Math.cos(POINTER_ANGLE);
-    const py = cy + (r + 2) * Math.sin(POINTER_ANGLE);
+    const px = cx + (r + 2 * k) * Math.cos(POINTER_ANGLE);
+    const py = cy + (r + 2 * k) * Math.sin(POINTER_ANGLE);
+    const pl = 26 * k;
     const angle = POINTER_ANGLE + Math.PI; // points inward
     ctx.beginPath();
     ctx.moveTo(px, py);
     ctx.lineTo(
-      px + 22 * Math.cos(angle - 0.4),
-      py + 22 * Math.sin(angle - 0.4)
+      px + pl * Math.cos(angle - 0.4),
+      py + pl * Math.sin(angle - 0.4)
     );
     ctx.lineTo(
-      px + 22 * Math.cos(angle + 0.4),
-      py + 22 * Math.sin(angle + 0.4)
+      px + pl * Math.cos(angle + 0.4),
+      py + pl * Math.sin(angle + 0.4)
     );
     ctx.closePath();
     ctx.fillStyle = primaryCol;
     ctx.fill();
     ctx.strokeStyle = lineCol;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2 * k;
     ctx.stroke();
   }, [options]);
 
@@ -203,27 +227,28 @@ const Ruleta = ({ items = [] }) => {
 
   return (
     <div className="grid">
-      <div ref={fsRef} className="card card-main fs-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
-        <div className="row" style={{ width: '100%', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ margin: 0 }}>Ruleta de decisiones</h2>
+      <div ref={fsRef} className="card card-main fs-card ruleta-1" >
+        <div className="row ruleta-2" >
+          <h2 className="compartido-5" >Ruleta de decisiones</h2>
           <button className="btn btn-sm" onClick={toggleFullscreen}>
             {isFullscreen ? <><Minimize2 size={16} aria-hidden /> Salir</> : <><Maximize2 size={16} aria-hidden /> Proyector</>}
           </button>
         </div>
-        <p className="muted" style={{ marginBottom: '1rem' }}>Gira la ruleta para elegir un tema, una actividad o un estudiante al azar.</p>
+        <p className="muted compartido-6" >Gira la ruleta para elegir un tema, una actividad o un estudiante al azar.</p>
 
         <canvas
           ref={canvasRef}
-          width={320}
-          height={320}
-          style={{ cursor: spinning ? 'wait' : 'pointer', maxWidth: '100%' }}
+          className={`wheel${spinning ? ' is-spinning' : ''}`}
+          width={720}
+          height={720}
+          aria-label="Ruleta"
           onClick={spin}
         />
 
-        <div className="divider" style={{ width: '100%', margin: '1rem 0' }} />
+        <div className="divider ruleta-3"  />
 
-        <div className="row" style={{ justifyContent: 'center', width: '100%' }}>
-          <button className="btn primary" onClick={spin} disabled={spinning} style={{ flex: 1 }}>
+        <div className="row ruleta-4" >
+          <button className="btn primary compartido-11" onClick={spin} disabled={spinning} >
             {spinning ? 'Girando…' : '¡Girar!'}
           </button>
           <button className="btn" onClick={() => setWinner(null)}>
@@ -235,33 +260,15 @@ const Ruleta = ({ items = [] }) => {
           {winner && (
             <motion.div
               key="winner-modal"
-              initial={{ scale: 0, opacity: 0 }}
-              animate={{ scale: [1, 1.2, 1], opacity: 1 }}
-              exit={{ scale: 0, opacity: 0 }}
+              // Centrado con motion (x/y), para que la animación de escala no lo pise.
+              initial={{ scale: 0, opacity: 0, x: '-50%', y: '-50%' }}
+              animate={{ scale: [1, 1.2, 1], opacity: 1, x: '-50%', y: '-50%' }}
+              exit={{ scale: 0, opacity: 0, x: '-50%', y: '-50%' }}
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
-              style={{
-                position: 'absolute',
-                top: '50%',
-                left: '50%',
-                // motion compone su propio transform (scale): el centrado va en x/y
-                // para que no lo pise.
-                x: '-50%',
-                y: '-50%',
-                background: 'var(--bg)',
-                color: 'var(--text)',
-                padding: '2rem 3rem',
-                borderRadius: '30px',
-                border: '5px solid var(--primary)',
-                boxShadow: '0 0 50px var(--primary)',
-                zIndex: 10,
-                textAlign: 'center',
-                minWidth: 'min(280px, 90vw)',
-                maxWidth: 'calc(100vw - 2rem)',
-                pointerEvents: 'auto'
-              }}
+              className="winner-modal"
             >
-              <div style={{ fontSize: '1rem', fontWeight: 900, textTransform: 'uppercase' }}>¡Eso cuate, el ganador es!</div>
-              <div style={{ fontSize: '2.5rem', fontWeight: 900, margin: '10px 0' }}>{winner}</div>
+              <div className="ruleta-5" >¡Eso cuate, el ganador es!</div>
+              <div className="ruleta-6" >{winner}</div>
               <button className="btn primary" onClick={() => setWinner(null)}>¡Dale!</button>
             </motion.div>
           )}
@@ -269,27 +276,42 @@ const Ruleta = ({ items = [] }) => {
       </div>
 
       <div className="card card-quiet">
-        <h2>Opciones ({options.length})</h2>
-        <label style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>Una opción por línea</label>
+        <div className="row compartido-4" >
+          <h2 className="compartido-5" >Opciones ({options.length})</h2>
+          {/* La ruleta copia la lista del Sorteo sólo al abrirse; si después se
+              carga otro grupo, este botón la vuelve a traer. */}
+          <button
+            className="btn btn-sm"
+            disabled={spinning || items.length === 0}
+            onClick={() => {
+              setOptions(items);
+              setInputText(items.join('\n'));
+              setWinner(null);
+            }}
+          >
+            Usar lista del Sorteo
+          </button>
+        </div>
+        <label className="ruleta-7" >Una opción por línea</label>
         <textarea
+          aria-label="Opciones de la ruleta"
           value={inputText}
           onChange={handleTextChange}
           disabled={spinning}
           rows={10}
-          placeholder="Escribe las opciones aquí&#10;Opción A&#10;Opción B&#10;Opción C"
-          style={{ width: '100%', marginTop: '0.5rem' }}
+          placeholder="Escribe las opciones aquí&#10;Opción A&#10;Opción B&#10;Opción C" className="ruleta-8" 
         />
 
         {history.length > 0 && (
           <>
             <div className="divider" />
             <h2>Historial</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+            <div className="compartido-21" >
               {history.map((h, i) => (
                 <div
                   key={i}
-                  className="smallout"
-                  style={{ display: 'flex', justifyContent: 'space-between' }}
+                  className="smallout ruleta-9"
+                  
                 >
                   <span>{h}</span>
                   <span className="muted">#{i + 1}</span>

@@ -137,7 +137,7 @@ const Mecanicas = ({ pickerItems = [] }) => {
           Herramienta privada: no se proyecta nada. Sortea, lee la consigna en voz alta y da el tiempo.
         </p>
 
-        <div className="seg" role="group" aria-label="Nivel" style={{ marginBottom: '0.75rem' }}>
+        <div className="seg compartido-20" role="group" aria-label="Nivel" >
           {Object.entries(NIVELES).map(([id, label]) => (
             <button
               key={id}
@@ -150,7 +150,7 @@ const Mecanicas = ({ pickerItems = [] }) => {
           ))}
         </div>
 
-        <button type="button" className="btn primary" style={{ width: '100%', minHeight: '3rem' }} onClick={sortear}>
+        <button type="button" className="btn primary mecanicas-1"  onClick={sortear}>
           {actual ? 'Otra mecánica' : 'Sortear mecánica'}
         </button>
 
@@ -199,7 +199,7 @@ const Mecanicas = ({ pickerItems = [] }) => {
       <div className="card">
         <details>
           <summary><strong>Configuración</strong></summary>
-          <div className="mec-config" style={{ marginTop: '0.75rem' }}>
+          <div className="mec-config compartido-10" >
             <label>
               <input
                 type="checkbox"
@@ -222,7 +222,7 @@ const Mecanicas = ({ pickerItems = [] }) => {
                 {m[cfg.nivel].nombre}
               </label>
             ))}
-            <p className="muted" style={{ marginTop: '0.75rem' }}>
+            <p className="muted compartido-10" >
               {activas.length} mecánica(s) en el sorteo. No se repiten hasta agotar todas.
             </p>
           </div>
@@ -232,20 +232,20 @@ const Mecanicas = ({ pickerItems = [] }) => {
 
         <details>
           <summary><strong>Registro de la sesión ({registro.length})</strong></summary>
-          <div style={{ marginTop: '0.75rem' }}>
+          <div className="compartido-10" >
             {registro.length === 0
               ? <p className="muted">Todavía no hay mecánicas registradas.</p>
               : (
                 <>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                  <div className="compartido-21" >
                     {registro.map((r, i) => (
-                      <div key={i} className="smallout" style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                      <div key={i} className="smallout mecanicas-2" >
                         <span>{r.mecanica}{r.alumno ? ` · ${r.alumno}` : ''}</span>
                         <span className="muted">{r.resultado} · {r.hora}</span>
                       </div>
                     ))}
                   </div>
-                  <div className="row" style={{ marginTop: '0.75rem' }}>
+                  <div className="row compartido-10" >
                     <button type="button" className="btn" onClick={exportarCSV}>Exportar CSV</button>
                     <button type="button" className="btn" onClick={() => setRegistro([])}>Vaciar</button>
                   </div>

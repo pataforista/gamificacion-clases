@@ -413,24 +413,14 @@ const TouchOrder = ({ isActive = true }) => {
                                 return (
                                     <motion.div
                                         key={d.id}
-                                        className={`touch-dot${isFirst ? ' is-first' : ''}`}
+                                        className={`touch-dot finger-${Math.max(0, FINGER_COLORS.indexOf(d.color))}${isFirst ? ' is-first' : ''}`}
+
                                         initial={{ scale: 0, opacity: 0 }}
-                                        animate={{ scale: 1, opacity: isOut ? 0.34 : 1 }}
+                                        animate={{ scale: 1, opacity: isOut ? 0.34 : 1, x: cx, y: cy }}
                                         exit={{ scale: 0, opacity: 0 }}
                                         // Muelle sin rebote: el círculo aparece y se queda del
                                         // MISMO tamaño, nunca crece ni se encoge después.
-                                        transition={{ type: 'spring', stiffness: 420, damping: 42 }}
-                                        style={{
-                                            left: cx,
-                                            top: cy,
-                                            width: dotSize,
-                                            height: dotSize,
-                                            borderColor: d.color,
-                                            color: d.color, // lo usa el pulso (currentColor)
-                                            background: `${d.color}2b`,
-                                            boxShadow: isFirst ? `0 0 46px ${d.color}` : 'none',
-                                            zIndex: isFirst ? 4 : 3,
-                                        }}
+                                        transition={{ type: 'spring', stiffness: 420, damping: 42, x: { duration: 0 }, y: { duration: 0 } }}
                                     >
                                         {/* Anillo de progreso mientras se cuenta */}
                                         {!d.assigned && phase === 'counting' && (
@@ -449,20 +439,20 @@ const TouchOrder = ({ isActive = true }) => {
                                         )}
 
                                         {d.assigned && mode === 'order' && (
-                                            <span className="touch-num" style={{ fontSize: dotSize * 0.46 }}>
+                                            <span className="touch-num fs-46">
                                                 {d.rank + 1}
                                             </span>
                                         )}
 
                                         {d.assigned && mode === 'one' && (isFirst ? (
                                             <>
-                                                <span style={{ fontSize: dotSize * 0.3, lineHeight: 1 }} aria-hidden>⭐</span>
-                                                <span className="touch-num" style={{ fontSize: dotSize * 0.15, letterSpacing: '0.04em' }}>
+                                                <span className="fs-30 star" aria-hidden>⭐</span>
+                                                <span className="touch-num fs-15 spaced">
                                                     {(pickLabel || 'Sale').toUpperCase()}
                                                 </span>
                                             </>
                                         ) : (
-                                            <span className="touch-num" style={{ fontSize: dotSize * 0.3, opacity: 0.7 }}>✗</span>
+                                            <span className="touch-num fs-30 faded">✗</span>
                                         ))}
                                     </motion.div>
                                 );

@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, Trash2, Shuffle as ShuffleIcon, Save } from 'lucide-react';
 import { RNG, cleanLines } from '../utils/rng';
+import { sumarParticipacion, participacionCSV } from '../utils/participacion';
+import { UserX, Download } from 'lucide-react';
 import { useNotifications } from './NotificationContext';
 import { usePersistence } from '../hooks/usePersistence';
 import Shuffle from './Shuffle';
@@ -71,24 +73,60 @@ const Picker = ({ onItemsChange, items = [] }) => {
         updateState({ savedRosters: savedRosters.filter(x => x.id !== r.id) });
     };
 
+    const ausentes = state.ausentes || [];
+    const toggleAusente = (nombre) => updateState(prev => {
+        const lista = prev.ausentes || [];
+        return { ausentes: lista.includes(nombre) ? lista.filter(x => x !== nombre) : [...lista, nombre] };
+    });
+
+    // Registro de participación: une la lista actual con los nombres que ya tienen historial.
+    const part = state.participacion || {};
+    const nombresPart = Array.from(new Set([...items, ...Object.keys(part)]));
+    const filasPart = nombresPart.map(nombre => ({
+        nombre,
+        salidas: part[nombre]?.salidas || 0,
+        aciertos: part[nombre]?.aciertos || 0,
+        fallos: part[nombre]?.fallos || 0,
+    }));
+
+    const exportarParticipacion = () => {
+        const blob = new Blob([participacionCSV(part, nombresPart)], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'participacion.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    const borrarParticipacion = async () => {
+        const ok = await confirm('Borrar participación', '¿Borrar el registro de salidas, aciertos y fallos de todos los alumnos? No se puede deshacer.');
+        if (ok) updateState({ participacion: {} });
+    };
+
     const pickOne = async () => {
-        const cleaned = cleanLines(inputText);
+        const todos = cleanLines(inputText);
+        const cleaned = todos.filter(n => !ausentes.includes(n));
+        if (todos.length === 0) {
+            return await alert("Faltan datos", "Escribe algunos nombres o términos primero para poder sortear.");
+        }
         if (cleaned.length === 0) {
-            return await alert("Faltan Datos", "Escribe algunos nombres o términos primero para poder sortear.");
+            return await alert("Nadie disponible", "Todos los nombres están marcados como ausentes hoy. Quita alguna marca para sortear.");
         }
         const key = RNG.keyFromItems("picker", cleaned);
         const chosen = RNG.pick(cleaned, key);
         setResult(chosen);
         setHistory((prev) => [chosen, ...prev].slice(0, 10));
+        updateState(prev => ({ participacion: sumarParticipacion(prev.participacion, chosen, 'salidas') }));
     };
 
     return (
         <div className="grid">
             <div className="card card-main">
                 <h2>Sorteo de participación</h2>
-                <p className="muted" style={{ marginBottom: '1rem' }}>Ingresa los nombres de los alumnos o equipos para rifar turnos de forma justa.</p>
+                <p className="muted compartido-6" >Ingresa los nombres de los alumnos o equipos para rifar turnos de forma justa.</p>
                 
-                <div className="row" style={{ marginBottom: '1rem' }}>
+                <div className="row compartido-6" >
                     <button className="btn" onClick={() => {
                         const demoNames = ['Ana García', 'Luis Pérez', 'María Rodríguez', 'Juan C.', 'Elena S.', 'Dr. House'];
                         setInputText(demoNames.join('\n'));
@@ -111,11 +149,40 @@ const Picker = ({ onItemsChange, items = [] }) => {
 
                 <label>Opciones (una por línea)</label>
                 <textarea
+                    aria-label="Lista de alumnos o equipos"
                     value={inputText}
                     onChange={handleTextChange}
-                    rows={6}
-                    style={{ width: '100%', marginTop: '10px' }}
+                    rows={6} className="picker-1" 
                 />
+
+                <div className="absent-box">
+                    <div className="absent-head">
+                        <strong><UserX size={16} aria-hidden /> Hoy no vinieron</strong>
+                        {ausentes.length > 0 && (
+                            <button type="button" className="btn btn-sm" onClick={() => updateState({ ausentes: [] })}>Ya llegaron todos</button>
+                        )}
+                    </div>
+                    {items.length === 0 ? (
+                        <p className="muted">Escribe la lista para marcar a quien no vino. Esos alumnos no saldrán en el sorteo ni en las demás herramientas.</p>
+                    ) : (
+                        <div className="absent-chips">
+                            {items.map(n => {
+                                const ausente = ausentes.includes(n);
+                                return (
+                                    <button
+                                        key={n}
+                                        type="button"
+                                        className={`absent-chip${ausente ? ' on' : ''}`}
+                                        aria-pressed={ausente}
+                                        onClick={() => toggleAusente(n)}
+                                    >
+                                        {ausente ? '✕ ' : ''}{n}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
 
                 <div className="divider"></div>
 
@@ -124,15 +191,15 @@ const Picker = ({ onItemsChange, items = [] }) => {
                     <button className="btn" onClick={() => setHistory([])} disabled={history.length === 0}>Limpiar historial</button>
                 </div>
 
-                <div className="out" style={{ minHeight: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div className="out picker-2" >
                     {result ? (
                         <Shuffle
                             text={result}
                             key={result}
                             shuffleTimes={5}
                             duration={0.5}
-                            className="win-text"
-                            style={{ fontSize: '48px', fontWeight: 900 }}
+                            className="win-text picker-3"
+                            
                         />
                     ) : "—"}
                 </div>
@@ -140,14 +207,14 @@ const Picker = ({ onItemsChange, items = [] }) => {
 
             <div className="card card-quiet">
                 <h2>Mis listas de clase</h2>
-                <p className="muted" style={{ marginBottom: '1rem' }}>Guarda varias listas (grupos) y cámbialas con un clic. Se guardan en este dispositivo.</p>
-                <div className="row" style={{ gap: '8px' }}>
+                <p className="muted compartido-6" >Guarda varias listas (grupos) y cámbialas con un clic. Se guardan en este dispositivo.</p>
+                <div className="row picker-4" >
                     <input
                         type="text"
+                        aria-label="Nombre de la lista"
                         value={rosterName}
                         onChange={e => setRosterName(e.target.value)}
-                        placeholder="Nombre de la lista (ej. 2° A)"
-                        style={{ flex: 1 }}
+                        placeholder="Nombre de la lista (ej. 2° A)" className="compartido-11" 
                     />
                     <button className="btn" onClick={saveRoster}><Save size={16} aria-hidden /> Guardar actual</button>
                 </div>
@@ -155,12 +222,12 @@ const Picker = ({ onItemsChange, items = [] }) => {
                 {savedRosters.length === 0 ? (
                     <div className="smallout">Aún no has guardado listas. Escribe nombres arriba y pulsa "Guardar actual".</div>
                 ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div className="compartido-19" >
                         {savedRosters.map(r => (
-                            <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: 'var(--bg-secondary)', border: '2px solid var(--line)', borderRadius: '12px' }}>
-                                <div style={{ flex: 1, minWidth: 0 }}>
-                                    <div style={{ fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</div>
-                                    <div className="muted" style={{ fontSize: '0.75rem' }}>{r.items.length} alumno(s)</div>
+                            <div key={r.id} className="picker-5" >
+                                <div className="picker-6" >
+                                    <div className="compartido-16" >{r.name}</div>
+                                    <div className="muted compartido-17" >{r.items.length} alumno(s)</div>
                                 </div>
                                 <button className="btn btn-sm good" onClick={() => loadRoster(r)}>Cargar</button>
                                 <button className="btn btn-sm danger" onClick={() => deleteRoster(r)} title="Borrar lista" aria-label={`Borrar ${r.name}`}><Trash2 size={16} aria-hidden /></button>
@@ -170,9 +237,9 @@ const Picker = ({ onItemsChange, items = [] }) => {
                 )}
             </div>
 
-            <div className="card" style={{ display: 'flex', flexDirection: 'column', height: '400px' }}>
+            <div className="card picker-7" >
                 <h2>Historial reciente</h2>
-                <div style={{ flex: 1, overflow: 'hidden' }}>
+                <div className="picker-8" >
                     {history.length > 0 ? (
                         <AnimatedList
                             items={history}
@@ -183,6 +250,40 @@ const Picker = ({ onItemsChange, items = [] }) => {
                         <div className="smallout">Sin sorteos recientes.</div>
                     )}
                 </div>
+            </div>
+
+            <div className="card card-quiet picker-9" >
+                <div className="row compartido-4" >
+                    <h2 className="compartido-5" >Participación</h2>
+                    <div className="row">
+                        <button className="btn" onClick={exportarParticipacion} disabled={filasPart.length === 0}><Download size={16} aria-hidden /> Descargar CSV</button>
+                        <button className="btn danger" onClick={borrarParticipacion} disabled={filasPart.length === 0}>Borrar registro</button>
+                    </div>
+                </div>
+                <p className="muted picker-10" >
+                    Cuántas veces salió cada alumno en el sorteo y en la trivia, y cuántos aciertos y fallos tuvo.
+                </p>
+                {filasPart.length === 0 ? (
+                    <div className="smallout">Aún no hay sorteos registrados.</div>
+                ) : (
+                    <div className="table-wrap">
+                        <table className="part-table">
+                            <thead>
+                                <tr><th>Alumno</th><th>Salidas</th><th>Aciertos</th><th>Fallos</th></tr>
+                            </thead>
+                            <tbody>
+                                {filasPart.map(f => (
+                                    <tr key={f.nombre}>
+                                        <td>{f.nombre}{ausentes.includes(f.nombre) && <span className="pill absent-pill">ausente hoy</span>}</td>
+                                        <td>{f.salidas}</td>
+                                        <td>{f.aciertos}</td>
+                                        <td>{f.fallos}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
             </div>
         </div>
     );

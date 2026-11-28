@@ -19,6 +19,36 @@ const DEFAULT_STATE = {
     rpgMode: "medical",
     mecanicas: DEFAULT_MECANICAS, // configuración del Sorteo de mecánicas
     lastReset: null,
+    ausentes: [],            // alumnos que no vinieron hoy (no salen en el sorteo)
+    participacion: {},       // { [nombre]: { salidas, aciertos, fallos } }
+    gruposRPG: {},           // progreso guardado de cada grupo que no está activo
+    grupoActivo: 'General',  // grupo cuyo XP, energía e insignias están en pantalla
+};
+
+const num0 = (v) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+const participacionSan = (v) => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    const out = {};
+    for (const [k, val] of Object.entries(v)) {
+        if (val && typeof val === 'object') {
+            out[k] = { salidas: num0(val.salidas), aciertos: num0(val.aciertos), fallos: num0(val.fallos) };
+        }
+    }
+    return out;
+};
+const gruposSan = (v) => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    const out = {};
+    for (const [k, g] of Object.entries(v)) {
+        if (g && typeof g === 'object') {
+            out[k] = {
+                xp: num0(g.xp),
+                health: Math.min(100, Math.max(0, Number.isFinite(g.health) ? g.health : 100)),
+                badges: Array.isArray(g.badges) ? g.badges.filter(b => typeof b === 'string') : [],
+            };
+        }
+    }
+    return out;
 };
 
 // Un respaldo importado o un localStorage dañado con tipos inesperados (p. ej.
@@ -48,6 +78,10 @@ const sanitize = (raw) => {
         extras: sub(mec.extras, EXTRA_IDS, DEFAULT_MECANICAS.extras),
         pensarAntes: typeof mec.pensarAntes === 'boolean' ? mec.pensarAntes : DEFAULT_MECANICAS.pensarAntes,
     };
+    s.ausentes = strList(s.ausentes);
+    s.participacion = participacionSan(s.participacion);
+    s.gruposRPG = gruposSan(s.gruposRPG);
+    s.grupoActivo = typeof s.grupoActivo === 'string' && s.grupoActivo.trim() ? s.grupoActivo.trim().slice(0, 40) : 'General';
     s.customTitle = typeof s.customTitle === 'string' ? s.customTitle : '';
     s.customSubtitle = typeof s.customSubtitle === 'string' ? s.customSubtitle : '';
     if (s.triviaQA !== undefined && typeof s.triviaQA !== 'string') delete s.triviaQA;
@@ -83,8 +117,10 @@ export const PersistenceProvider = ({ children }) => {
         }
     }, [state]);
 
+    // Acepta un objeto o una función (prev => cambios) para actualizar a partir
+    // del estado más reciente, sin depender de una copia vieja.
     const updateState = useCallback((updates) => {
-        setState((prev) => ({ ...prev, ...updates }));
+        setState((prev) => ({ ...prev, ...(typeof updates === 'function' ? updates(prev) : updates) }));
     }, []);
 
     // Reemplaza el estado completo desde un respaldo importado. Se fusiona sobre
@@ -98,17 +134,26 @@ export const PersistenceProvider = ({ children }) => {
         }));
     }, []);
 
+    // Reinicia el progreso del grupo activo. La participación, los demás grupos
+    // y la lista se conservan; los ausentes del día se borran si no es preserveRoster.
     const resetState = useCallback((preserveRoster = false) => {
-        setState((prev) => ({
-            ...DEFAULT_STATE,
-            pickerItems: preserveRoster ? prev.pickerItems : DEFAULT_STATE.pickerItems,
-            savedRosters: preserveRoster ? (prev.savedRosters || []) : [],
-            customTitle: preserveRoster ? prev.customTitle : "",
-            customSubtitle: preserveRoster ? prev.customSubtitle : "",
-            rpgMode: prev.rpgMode,
-            mecanicas: prev.mecanicas,
-            lastReset: new Date().toISOString(),
-        }));
+        setState((prev) => {
+            const activo = prev.grupoActivo || 'General';
+            return {
+                ...DEFAULT_STATE,
+                pickerItems: preserveRoster ? prev.pickerItems : DEFAULT_STATE.pickerItems,
+                savedRosters: preserveRoster ? (prev.savedRosters || []) : [],
+                customTitle: preserveRoster ? prev.customTitle : "",
+                customSubtitle: preserveRoster ? prev.customSubtitle : "",
+                rpgMode: prev.rpgMode,
+                mecanicas: prev.mecanicas,
+                ausentes: preserveRoster ? (prev.ausentes || []) : [],
+                participacion: prev.participacion || {},
+                grupoActivo: activo,
+                gruposRPG: { ...(prev.gruposRPG || {}), [activo]: { xp: 0, health: 100, badges: [] } },
+                lastReset: new Date().toISOString(),
+            };
+        });
     }, []);
 
     return (

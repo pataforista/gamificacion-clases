@@ -4,6 +4,7 @@ import { RNG, cleanLines } from '../utils/rng';
 import { useNotifications } from './NotificationContext';
 import { useAudio } from './AudioContext';
 import { usePersistence } from '../hooks/usePersistence';
+import { sumarParticipacion } from '../utils/participacion';
 
 const DEFAULT_QUESTIONS = [
   { q: '¿Cuál es el hueso más largo del cuerpo humano?', a: 'Fémur' },
@@ -122,6 +123,7 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
     setActive(false);
     setShowAnswer(true);
     setScore(s => ({ ...s, correct: s.correct + 1 }));
+    if (student) updateState(prev => ({ participacion: sumarParticipacion(prev.participacion, student, 'aciertos') }));
     confetti({ particleCount: 80, spread: 50, origin: { x: 0.5, y: 0.4 } });
     if (navigator.vibrate) navigator.vibrate([60, 30, 60]);
     audio.playSFX('correct');
@@ -133,6 +135,7 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
     setActive(false);
     setShowAnswer(true);
     setScore(s => ({ ...s, wrong: s.wrong + 1 }));
+    if (student) updateState(prev => ({ participacion: sumarParticipacion(prev.participacion, student, 'fallos') }));
     if (navigator.vibrate) navigator.vibrate([200]);
     audio.playSFX('incorrect');
     notify(RNG.getFlavor('wrong'), 'xp', '❌');
@@ -155,30 +158,26 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
   };
 
   const timerPct = timeLeft != null && seconds > 0 ? (timeLeft / seconds) * 100 : 100;
-  const timerColor =
-    timerPct > 50 ? 'var(--secondary)' :
-    timerPct > 25 ? 'var(--warn)' :
-    'var(--primary)';
 
   const total = score.correct + score.wrong;
 
   return (
     <div className="grid">
       {/* Left: active question */}
-      <div className="card card-main" style={{ display: 'flex', flexDirection: 'column' }}>
+      <div className="card card-main compartido-3" >
         <h2>Trivia relámpago</h2>
-        <p className="muted" style={{ marginBottom: '1rem' }}>Desafío de preguntas rápidas con temporizador para dinamizar la participación individual.</p>
+        <p className="muted compartido-6" >Desafío de preguntas rápidas con temporizador para dinamizar la participación individual.</p>
 
         {/* Score bar */}
-        <div className="row" style={{ marginBottom: '1rem', gap: '0.5rem' }}>
-          <span className="pill" style={{ borderColor: 'var(--good)', color: 'var(--text)', background: 'transparent', fontWeight: 700 }}>
+        <div className="row trivia-1" >
+          <span className="pill trivia-2" >
             ✓ {score.correct}
           </span>
-          <span className="pill" style={{ borderColor: 'var(--primary)', color: 'var(--text)', background: 'transparent', fontWeight: 700 }}>
+          <span className="pill trivia-3" >
             ✗ {score.wrong}
           </span>
           {total > 0 && (
-            <span className="muted" style={{ fontSize: '0.8rem' }}>
+            <span className="muted compartido-18" >
               {Math.round((score.correct / total) * 100)}% correctas
             </span>
           )}
@@ -186,18 +185,10 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
 
         {/* Timer bar */}
         {timeLeft != null && (
-          <div style={{ marginBottom: '1rem' }}>
-            <div className="health-container" style={{ borderColor: timerColor }}>
-              <div
-                className="health-bar"
-                style={{
-                  width: `${timerPct}%`,
-                  background: `linear-gradient(90deg, ${timerColor}, ${timerColor})`,
-                  boxShadow: `0 0 10px ${timerColor}`,
-                  transition: 'width 0.9s linear, background 0.5s ease',
-                }}
-              />
-              <div className="health-text" style={{ color: timerPct < 30 ? '#000' : 'white' }}>
+          <div className="compartido-6" >
+            <div className="health-container tier-${timerPct > 50 ? 'hi' : timerPct > 25 ? 'mid' : 'lo'}">
+              <div className={`health-bar w-${Math.round(timerPct)}`} />
+              <div className={`health-text ${timerPct < 30 ? 'ink' : 'paper'}`}>
                 {timeLeft}s
               </div>
             </div>
@@ -205,22 +196,13 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
         )}
 
         {/* Question display */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div className="trivia-4" >
           {currentQ ? (
             <>
               {student && (
                 <div
-                  className="pill"
-                  style={{
-                    display: 'inline-block',
-                    alignSelf: 'flex-start',
-                    borderColor: 'var(--warn)',
-                    color: 'var(--text)',
-                    background: 'transparent',
-                    fontSize: '0.9rem',
-                    padding: '0.3rem 0.8rem',
-                    fontWeight: 700,
-                  }}
+                  className="pill trivia-5"
+                  
                 >
                   👤 {student}
                 </div>
@@ -232,21 +214,17 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
 
               {showAnswer ? (
                 <div
-                  className="smallout correct"
-                  style={{
-                    fontSize: '1.1rem',
-                    textAlign: 'center',
-                    padding: '1rem',
-                  }}
+                  className="smallout correct trivia-6"
+                  
                 >
                   ✅ {currentQ.a}
                 </div>
               ) : active ? (
-                <div className="row" style={{ justifyContent: 'center' }}>
-                  <button className="btn good" onClick={handleCorrect} style={{ flex: 1, padding: '0.8rem' }}>
+                <div className="row compartido-7" >
+                  <button className="btn good compartido-8" onClick={handleCorrect} >
                     ✓ Correcto
                   </button>
-                  <button className="btn danger" onClick={handleWrong} style={{ flex: 1, padding: '0.8rem' }}>
+                  <button className="btn danger compartido-8" onClick={handleWrong} >
                     ✗ Incorrecto
                   </button>
                   <button className="btn" onClick={() => { setShowAnswer(true); stopTimer(); setActive(false); }}>
@@ -254,11 +232,11 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
                   </button>
                 </div>
               ) : (
-                <div className="row" style={{ justifyContent: 'center' }}>
-                  <button className="btn good" onClick={handleCorrect} style={{ flex: 1 }}>
+                <div className="row compartido-7" >
+                  <button className="btn good compartido-11" onClick={handleCorrect} >
                     ✓ Correcto
                   </button>
-                  <button className="btn danger" onClick={handleWrong} style={{ flex: 1 }}>
+                  <button className="btn danger compartido-11" onClick={handleWrong} >
                     ✗ Incorrecto
                   </button>
                 </div>
@@ -266,8 +244,8 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
             </>
           ) : (
             <div
-              className="smallout"
-              style={{ textAlign: 'center', padding: '2rem', fontSize: '1rem' }}
+              className="smallout trivia-7"
+              
             >
               Pulsa "Nueva pregunta" para comenzar
             </div>
@@ -276,11 +254,11 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
 
         <div className="divider" />
 
-        <div className="row" style={{ justifyContent: 'center' }}>
+        <div className="row compartido-7" >
           <button
-            className="btn primary"
+            className="btn primary compartido-8"
             onClick={pickQuestion}
-            style={{ flex: 1, padding: '0.8rem' }}
+            
           >
             Nueva pregunta
           </button>
@@ -288,13 +266,12 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
         </div>
 
         {/* Timer setting */}
-        <div className="row" style={{ marginTop: '0.75rem', alignItems: 'center' }}>
-          <span className="muted" style={{ fontSize: '0.8rem' }}>Tiempo:</span>
+        <div className="row trivia-8" >
+          <span className="muted compartido-18" >Tiempo:</span>
           {[15, 30, 45, 60].map(s => (
             <button
               key={s}
-              className={`btn${seconds === s ? ' primary' : ''}`}
-              style={{ padding: '0.3rem 0.6rem', fontSize: '0.8rem' }}
+              className={`btn timer-option${seconds === s ? ' primary' : ''}`}
               onClick={() => setSeconds(s)}
             >
               {s}s
@@ -306,15 +283,15 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
       {/* Right: question bank editor */}
       <div className="card card-quiet">
         <h2>Banco de preguntas ({questions.length})</h2>
-        <p className="muted" style={{ marginBottom: '1rem' }}>Gestiona el contenido del juego editando la lista de preguntas y respuestas.</p>
-        <div className="smallout" style={{ marginBottom: '0.75rem' }}>
-          Formato: <code style={{ color: 'var(--primary)', fontWeight: 700 }}>pregunta|respuesta</code> (una por línea)
+        <p className="muted compartido-6" >Gestiona el contenido del juego editando la lista de preguntas y respuestas.</p>
+        <div className="smallout compartido-20" >
+          Formato: <code className="compartido-9" >pregunta|respuesta</code> (una por línea)
         </div>
         <textarea
+          aria-label="Banco de preguntas"
           value={inputQA}
           onChange={handleQAChange}
-          rows={14}
-          style={{ width: '100%', fontFamily: 'monospace', fontSize: '0.8rem' }}
+          rows={14} className="trivia-9" 
           placeholder="¿Cuál es el hueso más largo?|Fémur&#10;¿Cuántos pares craneales hay?|12"
         />
 
@@ -322,13 +299,17 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
           <>
             <div className="divider" />
             <h2>Vista previa</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '200px', overflowY: 'auto' }}>
+            <div
+              role="region"
+              aria-label="Vista previa de preguntas"
+              tabIndex={0} className="trivia-10" 
+            >
               {questions.map((q, i) => (
-                <div key={i} className="smallout" style={{ display: 'flex', gap: '0.5rem' }}>
-                  <span style={{ color: 'var(--muted)', minWidth: '1.5rem' }}>{i + 1}.</span>
+                <div key={i} className="smallout trivia-11" >
+                  <span className="trivia-12" >{i + 1}.</span>
                   <div>
-                    <div style={{ color: 'var(--text)', fontSize: '0.8rem' }}>{q.q}</div>
-                    <div style={{ color: 'var(--good)', fontSize: '0.75rem' }}>→ {q.a}</div>
+                    <div className="trivia-13" >{q.q}</div>
+                    <div className="trivia-14" >→ {q.a}</div>
                   </div>
                 </div>
               ))}

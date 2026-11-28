@@ -3,9 +3,10 @@ import { motion, AnimatePresence } from 'motion/react';
 import { usePersistence } from './hooks/usePersistence';
 import { AudioProvider } from './components/AudioContext';
 import LiveClass from './components/LiveClass';
+import Welcome, { WELCOME_KEY } from './components/Welcome';
 import {
   Activity, Trophy, Timer, Shuffle, Users, Dices, ClipboardCheck,
-  Disc3, Grid3x3, Zap, Hand, CircleHelp, Lightbulb,
+  Disc3, Grid3x3, Zap, Hand, CircleHelp, Lightbulb, LayoutGrid, X,
 } from 'lucide-react';
 
 // Only the landing tab (LiveClass) is eagerly imported. Every other tab is
@@ -64,13 +65,43 @@ const NAV_GROUPS = [
 const HELP_TAB = { id: 'help', label: 'Ayuda', Icon: CircleHelp };
 const ALL_TABS = [...NAV_GROUPS.flatMap(g => g.items), HELP_TAB];
 const MODULE_IDS = ALL_TABS.map(t => t.id);
+// En celular caben pocas pestañas abajo: las tres más usadas quedan fijas y
+// el resto vive en la hoja «Más».
+const MOBILE_PRIMARY = ['live', 'picker', 'exam'];
+// Una frase por herramienta: qué hace, dicho para quien la abre por primera vez.
+const TAB_HINTS = {
+  live: 'Lo esencial para dar la clase: semáforo, turno al azar, dados y código rojo.',
+  control: 'Pide silencio con un temporizador grande y elige al líder del día.',
+  picker: 'Escribe aquí tu lista, un nombre por línea. Las demás herramientas la usan.',
+  teams: 'Reparte tu lista en equipos al azar con un clic.',
+  mecanicas: 'Solo para ti: te sugiere una dinámica para la diapositiva que estás mostrando.',
+  progreso: 'Premia al grupo con XP, energía e insignias. Aquí también respaldas tus datos.',
+  exam: 'Concurso por equipos con tablero. Pulsa «Probar con un ejemplo» para verlo en un minuto.',
+  trivia: 'Preguntas rápidas con tiempo para un alumno elegido al azar.',
+  ruleta: 'Gira frente al grupo para elegir tema, actividad o alumno.',
+  bingo: 'Saca números sin repetir para un bingo en clase.',
+  dice: 'Dados virtuales para puntos, retos o decisiones.',
+  touch: 'En tableta o celular: cada quien pone un dedo y la app decide el orden.',
+  help: 'Cómo usar cada herramienta, paso a paso.',
+};
+const MOBILE_SHORT = { live: 'En vivo', exam: 'Examen', control: 'Flujo', progreso: 'Progreso', touch: 'Toque' };
 
 const App = () => {
   const { state, updateState } = usePersistence();
   const [activeTab, setActiveTab] = useState('live');
   const [visited, setVisited] = useState(() => new Set(['live']));
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [showWelcome, setShowWelcome] = useState(() => {
+    try { return localStorage.getItem(WELCOME_KEY) !== '1'; } catch { return false; }
+  });
+  const closeWelcome = (goTo) => {
+    setShowWelcome(false);
+    try { localStorage.setItem(WELCOME_KEY, '1'); } catch { /* sin almacenamiento */ }
+    if (goTo) openTab(goTo);
+  };
   const openTab = (id) => {
     setActiveTab(id);
+    setMoreOpen(false);
     setVisited(prev => (prev.has(id) ? prev : new Set(prev).add(id)));
   };
   const [theme, setTheme] = useState(() => {
@@ -117,6 +148,9 @@ const App = () => {
       const t = e.target;
       if (!t) return;
       if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable) return;
+      // Ctrl+R (recargar), Ctrl+1 (cambiar de pestaña del navegador) y una
+      // tecla mantenida no deben tocar el semáforo ni el código rojo.
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
 
       // El Examen Grupal usa 1-9 para responder opciones: ahí las teclas
       // numéricas no deben cambiar el semáforo.
@@ -141,11 +175,35 @@ const App = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [state.isRedCodeActive, updateState, activeTab]);
 
+  // Otros módulos (aviso de Clase en vivo, Ayuda) pueden abrir una pestaña
+  // o la bienvenida sin conocer el estado de App.
+  useEffect(() => {
+    const onOpen = (e) => { if (MODULE_IDS.includes(e.detail)) openTab(e.detail); };
+    const onWelcome = () => setShowWelcome(true);
+    window.addEventListener('abrir-pestana', onOpen);
+    window.addEventListener('abrir-bienvenida', onWelcome);
+    return () => {
+      window.removeEventListener('abrir-pestana', onOpen);
+      window.removeEventListener('abrir-bienvenida', onWelcome);
+    };
+    // openTab sólo usa setters de estado, estables entre renders.
+  }, []);
+
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMoreOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreOpen]);
+
   const activeLabel = ALL_TABS.find(t => t.id === activeTab)?.label || '';
 
-  const pickerItems = state.pickerItems && state.pickerItems.length > 0 
-    ? state.pickerItems 
+  const baseItems = state.pickerItems && state.pickerItems.length > 0
+    ? state.pickerItems
     : ['Estudiante A', 'Estudiante B', 'Residente', 'Interno', 'Jefe'];
+  // Los alumnos que no vinieron hoy no salen en ninguna herramienta.
+  const ausentes = state.ausentes || [];
+  const pickerItems = baseItems.filter(n => !ausentes.includes(n));
 
   const setPickerItems = (items) => updateState({ pickerItems: items });
 
@@ -173,6 +231,7 @@ const App = () => {
       key={id}
       className={`tab ${activeTab === id ? 'active' : ''}`}
       aria-current={activeTab === id ? 'page' : undefined}
+      title={TAB_HINTS[id]}
       onClick={(e) => {
         openTab(id);
         // En móvil la navegación se desliza: deja la pestaña elegida a la vista.
@@ -237,6 +296,70 @@ const App = () => {
           </div>
         </aside>
 
+        {showWelcome && <Welcome onClose={closeWelcome} />}
+
+        {/* Navegación de celular (oculta en escritorio por CSS). */}
+        <nav className="mobile-nav" aria-label="Herramientas (celular)">
+          {MOBILE_PRIMARY.map(id => {
+            const { label, Icon } = ALL_TABS.find(t => t.id === id);
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`mnav-btn${activeTab === id ? ' active' : ''}`}
+                aria-current={activeTab === id ? 'page' : undefined}
+                onClick={() => openTab(id)}
+              >
+                <Icon size={20} strokeWidth={2} aria-hidden />
+                <span>{MOBILE_SHORT[id] || label}</span>
+              </button>
+            );
+          })}
+          {(() => {
+            // Si la herramienta abierta vive en «Más», el botón la nombra.
+            const other = MOBILE_PRIMARY.includes(activeTab) ? null : ALL_TABS.find(t => t.id === activeTab);
+            const Icon = moreOpen ? X : (other ? other.Icon : LayoutGrid);
+            return (
+              <button
+                type="button"
+                className={`mnav-btn${other && !moreOpen ? ' active' : ''}`}
+                aria-expanded={moreOpen}
+                aria-haspopup="dialog"
+                onClick={() => setMoreOpen(o => !o)}
+              >
+                <Icon size={20} strokeWidth={2} aria-hidden />
+                <span>{moreOpen ? 'Cerrar' : (other ? (MOBILE_SHORT[other.id] || other.label) : 'Más')}</span>
+              </button>
+            );
+          })()}
+        </nav>
+        {moreOpen && (
+          <div className="more-sheet" role="dialog" aria-modal="true" aria-label="Todas las herramientas">
+            <button type="button" className="more-backdrop" aria-label="Cerrar" onClick={() => setMoreOpen(false)} />
+            <div className="more-panel">
+              {[...NAV_GROUPS, { label: 'Otros', items: [HELP_TAB] }].map(group => (
+                <div key={group.label}>
+                  <div className="more-group-label">{group.label}</div>
+                  <div className="more-grid">
+                    {group.items.map(({ id, label, Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`more-item${activeTab === id ? ' active' : ''}`}
+                        aria-current={activeTab === id ? 'page' : undefined}
+                        onClick={() => openTab(id)}
+                      >
+                        <Icon size={22} strokeWidth={2} aria-hidden />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="workspace">
         <header className="topbar">
           <div className="course-line">
@@ -262,6 +385,7 @@ const App = () => {
           {/* El título grande nombra la herramienta abierta: así el proyector
               dice en qué estamos y no repite el nombre de la app. */}
           <h1 className="title">{activeLabel}</h1>
+          {TAB_HINTS[activeTab] && <p className="module-hint">{TAB_HINTS[activeTab]}</p>}
         </header>
 
         <main>
@@ -277,7 +401,7 @@ const App = () => {
                 hidden={id !== activeTab}
                 aria-hidden={id !== activeTab}
               >
-                <Suspense fallback={<div className="card pulse" style={{ textAlign: 'center', padding: '2rem' }}>Cargando…</div>}>
+                <Suspense fallback={<div className="card pulse app-1" >Cargando…</div>}>
                   {renderModule(id, id === activeTab)}
                 </Suspense>
               </section>
