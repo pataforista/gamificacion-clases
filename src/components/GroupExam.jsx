@@ -144,6 +144,14 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
     const timerRef = useRef(null);
     const handleTimeOutRef = useRef(null);
+    // Pase al rebote programado tras un fallo o un tiempo agotado. Se guarda
+    // para cancelarlo si el examen se cierra antes: si no, el rebote arrancaba
+    // un reloj y sonaba el zumbido en la pantalla inicial.
+    const roboTimeoutRef = useRef(null);
+    const cancelRobo = () => {
+        clearTimeout(roboTimeoutRef.current);
+        roboTimeoutRef.current = null;
+    };
     const audioRef = useRef(audio);
 
     const validateExamJSON = (data) => {
@@ -225,6 +233,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     useEffect(() => {
         if (!exam) audio.stop();
         stopTimer();
+        cancelRobo();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [exam]);
 
@@ -236,7 +245,10 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
     // Al salir de la pestaña con un examen a medias, apaga la música de espera.
     useEffect(() => () => audioRef.current.stop(), []);
-    useEffect(() => () => zoomTimers.current.forEach(clearTimeout), []);
+    useEffect(() => () => {
+        zoomTimers.current.forEach(clearTimeout);
+        clearTimeout(roboTimeoutRef.current);
+    }, []);
 
     // Si el navegador sale de pantalla completa (Esc), el escenario se cierra con él.
     useEffect(() => {
@@ -368,7 +380,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         // rebote, la pregunta se cierra en vez de encadenar rebotes sin fin.
         if (settings.rebote && !roboTeam) {
             setFeedback({ type: 'incorrect_temporary', msg: `⏳ ¡TIEMPO AGOTADO para ${activeTeam || 'el equipo'}! Pasando al rebote...` });
-            setTimeout(startRoboPhase, 1800);
+            roboTimeoutRef.current = setTimeout(() => { roboTimeoutRef.current = null; startRoboPhase(); }, 1800);
         } else {
             setRoboTeam(null);
             setFeedback({ type: 'incorrect', msg: '⏳ ¡TIEMPO AGOTADO! ' + RNG.getFlavor('wrong'), explanation: question?.explanation || "" });
@@ -888,7 +900,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             if (!isRobo && settings.rebote) {
                 audio.playSFX('incorrect');
                 setFeedback({ type: 'incorrect_temporary', msg: `¡Incorrecto para ${team}!${shieldMsg}${wagerMsg} Pasando al rebote...` });
-                setTimeout(startRoboPhase, 1800);
+                roboTimeoutRef.current = setTimeout(() => { roboTimeoutRef.current = null; startRoboPhase(); }, 1800);
             } else {
                 audio.playSFX('incorrect_heavy');
                 setFeedback({
@@ -1294,6 +1306,10 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                 {setupPhase === 'avatar' && (
                     <AvatarSelector
                         teams={teams}
+                        onBack={() => {
+                            setExam(null);
+                            setSetupPhase('upload');
+                        }}
                         onComplete={(selections) => {
                             setTeamAvatars(selections);
                             setSetupPhase('game');

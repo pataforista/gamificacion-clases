@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { SPRITE_CATEGORIES, ALL_SPRITES, isEmojiAvatar } from '../utils/sprites';
 
-const AvatarSelector = ({ teams = [], onComplete }) => {
+const AvatarSelector = ({ teams = [], onComplete, onBack }) => {
   const [selections, setSelections] = useState({});
   const [activeTeamIdx, setActiveTeamIdx] = useState(0);
   const [categoryId, setCategoryId] = useState(SPRITE_CATEGORIES[0].id);
@@ -18,7 +18,15 @@ const AvatarSelector = ({ teams = [], onComplete }) => {
 
   const currentTeam = teams[activeTeamIdx];
 
-  if (!currentTeam) return null;
+  if (!currentTeam) {
+    return (
+      <div className="card" style={{ maxWidth: '600px', margin: '0 auto', textAlign: 'center' }}>
+        <h2>Sin equipos</h2>
+        <p className="muted">Escribe los nombres de los equipos en la pestaña Sorteo y vuelve a empezar.</p>
+        {onBack && <button className="btn" onClick={onBack}>Volver</button>}
+      </div>
+    );
+  }
 
   const category = SPRITE_CATEGORIES.find(c => c.id === categoryId) || SPRITE_CATEGORIES[0];
   const currentPick = selections[currentTeam];
@@ -93,7 +101,8 @@ const AvatarSelector = ({ teams = [], onComplete }) => {
       <div className="divider"></div>
       
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {onBack && <button className="btn" onClick={onBack}>Cancelar</button>}
           <button className="btn" onClick={() => setActiveTeamIdx(Math.max(0, activeTeamIdx - 1))} disabled={activeTeamIdx === 0}>Anterior</button>
           <button className="btn" onClick={() => setActiveTeamIdx(Math.min(teams.length - 1, activeTeamIdx + 1))} disabled={activeTeamIdx >= teams.length - 1 || !currentPick}>Siguiente</button>
         </div>

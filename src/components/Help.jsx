@@ -25,9 +25,9 @@ const GESTION = [
     what: 'Convierte la participación en un juego de rol con jerarquía de hospital (Interno → Residente → Jefe de Servicio).',
     steps: [
       'Suma XP con “+10 (Acierto)” o “+50 (Gran Logro)” cuando el grupo participa bien.',
-      'Gestiona la Energía del Grupo: usa “Daño” por errores o falta de atención y “Heal” para recuperarla.',
+      'Gestiona la Energía del Grupo: usa “Daño (Fallo)” por errores o falta de atención y “Recuperar (+10)” para reponerla.',
       'Toca las Insignias para desbloquear logros de la clase.',
-      'Cambia entre modo Médico y Genérico según tu materia.',
+      'Cambia entre modo Médico y General según tu materia.',
       'Usa “Exportar respaldo” para guardar el progreso y “Reiniciar progreso” para empezar de cero.',
     ],
     tip: 'Exporta un respaldo antes de cambiar de grupo para no perder el avance.',
@@ -56,7 +56,7 @@ const GESTION = [
       'Escribe los nombres de los alumnos o equipos, uno por línea.',
       'Pulsa “Elegir alumno” para sacar un nombre al azar.',
       'Revisa el “Historial Reciente” para ver a quién ya le tocó.',
-      'Usa “Cargar Demo” para probarlo o “Limpiar Todo” para reiniciar la lista.',
+      'Usa “Cargar ejemplo” para probarlo o “Limpiar todo” para borrar la lista. En “Mis listas de clase” guardas varios grupos y los cambias con “Cargar”.',
     ],
     tip: 'La lista del Sorteo se comparte con Ruleta, Equipos y otras herramientas.',
   },
@@ -72,7 +72,7 @@ const GESTION = [
       'Pulsa “Generar” para repartirlos; usa “Rehacer” para otra combinación.',
       'Toca “Limpiar” para borrar los equipos generados.',
     ],
-    tip: 'Los equipos creados aquí se pueden usar como participantes del Examen Grupal.',
+    tip: 'El Examen grupal no usa estos equipos: toma como equipos los nombres de la lista del Sorteo (escribe ahí un equipo por línea).',
   },
   {
     id: 'mecanicas',
@@ -103,7 +103,7 @@ const HERRAMIENTAS = [
       'O escribe una fórmula avanzada (por ejemplo 2d20kh1 + 5) y pulsa “Fórmula”.',
       'Usa “Dificultad (2d10)” para tiradas de reto rápidas.',
     ],
-    tip: 'El panel “Récords y Log” guarda el historial de tus últimas tiradas.',
+    tip: 'El panel “Récords y registro” guarda el historial de tus últimas tiradas.',
   },
   {
     id: 'exam',
@@ -115,7 +115,7 @@ const HERRAMIENTAS = [
       'Sube un archivo JSON con las preguntas o créalas con el editor visual (“Diseñar Examen”).',
       'Ajusta el juego: temporizador, comodines (50/50, escudo, congelar), rebote y suspenso.',
       'Deja activado “Barajar Respuestas” para que la correcta cambie de lugar en cada pregunta.',
-      'Asigna turnos a los equipos que creaste previamente.',
+      'Los equipos son los nombres de la lista del Sorteo (uno por línea): cada uno elige su avatar y luego pulsas “Asignar turno”.',
       'Pulsa “Modo Proyector” para ocupar toda la pantalla, sin hacer scroll: reloj grande, pregunta y respuestas (la letra se ajusta sola al largo del texto), tablero y clasificación. Cuando un equipo avanza, el tablero se acerca para que todos vean el movimiento (toca o pulsa Enter para saltarlo).',
       'Sorpresas: algunas preguntas son doradas (XP x2), tres aciertos seguidos dan racha 🔥 y el tablero esconde casillas ❓ con cohetes, regalos, torbellinos y cáscaras de plátano.',
     ],
@@ -130,7 +130,8 @@ const HERRAMIENTAS = [
     steps: [
       'Escribe las opciones en el panel de la derecha, una por línea.',
       'Pulsa “¡Girar!” y espera a que se detenga.',
-      'Usa “Limpiar” para vaciar las opciones.',
+      '“Usar lista del Sorteo” vuelve a traer los nombres de tu grupo actual.',
+      '“Limpiar” cierra el aviso del ganador; para quitar opciones, bórralas del panel.',
     ],
     tip: 'Perfecta cuando quieres que la clase vea el resultado con emoción.',
   },
@@ -182,12 +183,12 @@ const EXTRAS = [
   {
     icon: '⌨️',
     title: 'Atajos de teclado',
-    body: 'Pulsa 1, 2 o 3 para cambiar el semáforo (verde, amarillo, rojo) y R para activar o desactivar el Código Rojo, sin importar en qué pestaña estés.',
+    body: 'Pulsa 1, 2 o 3 para cambiar el semáforo (verde, amarillo, rojo) y R para activar o desactivar el Código Rojo, sin importar en qué pestaña estés. En el Examen grupal, 1-9 responden la pregunta y Enter avanza.',
   },
   {
     icon: '🎨',
     title: 'Temas visuales',
-    body: 'Con el selector de la parte superior cambia entre los estilos Kawaii, Lipari, Tokyo y Lisbon para adaptar los colores a tu gusto o al proyector.',
+    body: 'Con el selector “Tema” al pie de la barra lateral cambia entre Prado, Lila, Kraft, Neza, Noche y Kawaii para adaptar los colores a tu gusto o al proyector.',
   },
   {
     icon: '✏️',

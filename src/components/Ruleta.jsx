@@ -269,7 +269,22 @@ const Ruleta = ({ items = [] }) => {
       </div>
 
       <div className="card card-quiet">
-        <h2>Opciones ({options.length})</h2>
+        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2 style={{ margin: 0 }}>Opciones ({options.length})</h2>
+          {/* La ruleta copia la lista del Sorteo sólo al abrirse; si después se
+              carga otro grupo, este botón la vuelve a traer. */}
+          <button
+            className="btn btn-sm"
+            disabled={spinning || items.length === 0}
+            onClick={() => {
+              setOptions(items);
+              setInputText(items.join('\n'));
+              setWinner(null);
+            }}
+          >
+            Usar lista del Sorteo
+          </button>
+        </div>
         <label style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>Una opción por línea</label>
         <textarea
           value={inputText}

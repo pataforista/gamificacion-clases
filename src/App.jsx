@@ -117,6 +117,9 @@ const App = () => {
       const t = e.target;
       if (!t) return;
       if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable) return;
+      // Ctrl+R (recargar), Ctrl+1 (cambiar de pestaña del navegador) y una
+      // tecla mantenida no deben tocar el semáforo ni el código rojo.
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
 
       // El Examen Grupal usa 1-9 para responder opciones: ahí las teclas
       // numéricas no deben cambiar el semáforo.
