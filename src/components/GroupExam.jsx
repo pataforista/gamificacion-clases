@@ -1073,8 +1073,8 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             <div className={`card full-width exam-card${isStage ? ' exam-stage' : ''}`}>
                 <div className="row exam-head">
                     <h2>{isStage && currentQuestion >= 0 ? `Pregunta ${currentQuestion + 1} / ${exam.questions.length}` : setupPhase === 'upload' ? 'Preparar examen' : 'Examen grupal'}</h2>
-                    <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                        <div style={{ position: 'relative' }}>
+                    <div className="ge-f6779d" >
+                        <div className="ge-019b32" >
                             <button
                                 className="btn"
                                 aria-expanded={showMusicMenu}
@@ -1100,8 +1100,8 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                                 {track.name}
                                             </button>
                                         ))}
-                                        <div className="divider" style={{ margin: '6px 0' }}></div>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <div className="divider ge-22f146" ></div>
+                                        <div className="ge-598951" >
                                             <button className="btn btn-sm" onClick={toggleMute} aria-label={isMuted ? 'Activar sonido' : 'Silenciar'}>
                                                 {isMuted ? <VolumeX size={16} aria-hidden /> : <Volume2 size={16} aria-hidden />}
                                             </button>
@@ -1116,7 +1116,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                                 style={{ flex: 1 }}
                                             />
                                         </div>
-                                        <button className="btn" style={{ padding: '6px', marginTop: '4px' }} onClick={() => { audio.stop(); }}>
+                                        <button className="btn ge-34cba5"  onClick={() => { audio.stop(); }}>
                                             <Square size={14} aria-hidden /> Detener música
                                         </button>
                                     </motion.div>
@@ -1146,7 +1146,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                 {/* ===================== UPLOAD PHASE ===================== */}
                 {setupPhase === 'upload' && (
                     <div>
-                        <p className="muted" style={{ marginBottom: '0.5rem' }}>
+                        <p className="muted ge-29ddfe" >
                             Crea las preguntas con el editor o sube un archivo JSON. Juegan por equipos, con tablero, música y efectos.
                         </p>
                         <p className="exam-teams-line">
@@ -1158,12 +1158,12 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                             <li><strong>Personajes</strong> — cada equipo elige uno (o al azar)</li>
                             <li><strong>¡A jugar!</strong> — «Asignar turno» y el equipo responde</li>
                         </ol>
-                        <div className="row" style={{ margin: '15px 0', flexWrap: 'wrap', gap: '10px' }}>
+                        <div className="row ge-fef8e6" >
                             <button className="btn good" onClick={playDemo}>
                                 <Play size={16} aria-hidden /> Probar con un ejemplo
                             </button>
                             <input type="file" accept=".json" onChange={handleFileUpload} style={{ display: 'none' }} id="json-upload-input" />
-                            <label htmlFor="json-upload-input" className="btn" style={{ cursor: 'pointer' }}>
+                            <label htmlFor="json-upload-input" className="btn ge-265908" >
                                 <Upload size={16} aria-hidden /> Subir archivo JSON
                             </label>
                             <button className="btn primary" onClick={startEditing}>
@@ -1190,14 +1190,14 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                         </div>
 
                         {savedExams.length > 0 && (
-                            <div style={{ marginBottom: '1rem' }}>
-                                <h3 style={{ marginBottom: '0.5rem' }}>Mis exámenes guardados</h3>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '240px', overflowY: 'auto' }}>
+                            <div className="ge-329a9c" >
+                                <h3 className="ge-29ddfe" >Mis exámenes guardados</h3>
+                                <div className="ge-9ea235" >
                                     {savedExams.map(ex => (
                                         <div key={ex.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: 'var(--bg-secondary)', border: '2px solid var(--line)', borderRadius: '12px', flexWrap: 'wrap' }}>
-                                            <div style={{ flex: 1, minWidth: '140px' }}>
-                                                <div style={{ fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ex.name}</div>
-                                                <div className="muted" style={{ fontSize: '0.75rem' }}>{ex.count} pregunta(s)</div>
+                                            <div className="ge-b6af11" >
+                                                <div className="ge-09a651" >{ex.name}</div>
+                                                <div className="muted ge-199b58" >{ex.count} pregunta(s)</div>
                                             </div>
                                             <button className="btn btn-sm good" onClick={() => playSavedExam(ex.id)}><Play size={14} aria-hidden /> Jugar</button>
                                             <button className="btn btn-sm" onClick={() => loadExamToEdit(ex.id)}><Pencil size={14} aria-hidden /> Editar</button>
@@ -1225,7 +1225,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
   ]
 }`}
                                 </pre>
-                                <div style={{ marginTop: '8px' }}>El campo <strong>image</strong> es opcional (una URL, o añádela desde el editor para incrustarla y que funcione sin conexión).</div>
+                                <div className="ge-bccd11" >El campo <strong>image</strong> es opcional (una URL, o añádela desde el editor para incrustarla y que funcione sin conexión).</div>
                             </div>
                         )}
 
@@ -1242,7 +1242,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                 placeholder={EJEMPLO_TEXTO}
                                 aria-label="Preguntas en texto"
                             />
-                            <div className="row" style={{ marginTop: '0.6rem' }}>
+                            <div className="row ge-01e4da" >
                                 <button className="btn primary" onClick={importPasted} disabled={!pasteText.trim()}>
                                     <PencilRuler size={16} aria-hidden /> Revisar en el editor
                                 </button>
@@ -1301,9 +1301,9 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                 {/* ===================== EDIT PHASE ===================== */}
                 {setupPhase === 'edit' && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '1rem' }}>
-                        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-                            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div className="ge-f9038f" >
+                        <div className="row ge-09e0a8" >
+                            <div className="ge-419152" >
                                 <button className="btn" onClick={addQuestion}><Plus size={16} aria-hidden /> Añadir pregunta</button>
                                 <button className="btn primary" onClick={saveAndStart}><Play size={16} aria-hidden /> Guardar y jugar</button>
                                 <input
@@ -1316,28 +1316,28 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                 <button className="btn" onClick={saveToLibrary} disabled={editedQuestions.length === 0}><Save size={16} aria-hidden /> Guardar en biblioteca</button>
                                 <button className="btn" onClick={newExamDraft} title="Empezar un examen nuevo en blanco">🆕 Nuevo</button>
                                 <button className="btn" onClick={exportExamJSON} disabled={editedQuestions.length === 0}><Download size={16} aria-hidden /> Exportar JSON</button>
-                                <span className="pill" style={{ fontSize: '0.8rem' }}>{editedQuestions.length} pregunta{editedQuestions.length !== 1 ? 's' : ''}</span>
+                                <span className="pill ge-94b74b" >{editedQuestions.length} pregunta{editedQuestions.length !== 1 ? 's' : ''}</span>
                             </div>
                             <button className="btn" onClick={() => setSetupPhase('upload')}><ArrowLeft size={16} aria-hidden /> Volver</button>
                         </div>
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem', maxHeight: '60vh', overflowY: 'auto', paddingRight: '5px' }}>
+                        <div className="ge-e01f53" >
                             {editedQuestions.map((q, qIdx) => (
                                 <div key={qIdx} className="card" style={{ background: 'var(--bg-secondary)', border: '2px solid var(--line)', padding: '1rem', position: 'relative', marginBottom: '0.5rem' }}>
-                                    <div className="row" style={{ justifyContent: 'space-between', marginBottom: '0.8rem', flexWrap: 'wrap', gap: '8px' }}>
+                                    <div className="row ge-a886ac" >
                                         <h4 style={{ margin: 0, color: 'var(--primary)', fontWeight: 900 }}>Pregunta #{qIdx + 1}</h4>
-                                        <div style={{ display: 'flex', gap: '6px' }}>
-                                            <button className="btn" style={{ padding: '2px 8px', fontSize: '0.8rem' }} disabled={qIdx === 0} onClick={() => moveQuestion(qIdx, -1)} title="Subir">▲</button>
-                                            <button className="btn" style={{ padding: '2px 8px', fontSize: '0.8rem' }} disabled={qIdx === editedQuestions.length - 1} onClick={() => moveQuestion(qIdx, 1)} title="Bajar">▼</button>
-                                            <button className="btn" style={{ padding: '2px 8px', fontSize: '0.8rem' }} onClick={() => duplicateQuestion(qIdx)} title="Duplicar">⧉ Duplicar</button>
+                                        <div className="ge-b29cf5" >
+                                            <button className="btn ge-626e5f"  disabled={qIdx === 0} onClick={() => moveQuestion(qIdx, -1)} title="Subir">▲</button>
+                                            <button className="btn ge-626e5f"  disabled={qIdx === editedQuestions.length - 1} onClick={() => moveQuestion(qIdx, 1)} title="Bajar">▼</button>
+                                            <button className="btn ge-626e5f"  onClick={() => duplicateQuestion(qIdx)} title="Duplicar">⧉ Duplicar</button>
                                             {editedQuestions.length > 1 && (
                                                 <button className="btn btn-sm danger" onClick={() => removeQuestion(qIdx)}>✕ Eliminar</button>
                                             )}
                                         </div>
                                     </div>
 
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.8rem' }}>
-                                        <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Texto de la pregunta:</label>
+                                    <div className="ge-9a1ce7" >
+                                        <label className="ge-43ee0b" >Texto de la pregunta:</label>
                                         <input
                                             type="text"
                                             placeholder="Escribe la pregunta aquí..."
@@ -1347,24 +1347,24 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                         />
                                     </div>
 
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.8rem' }}>
-                                        <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Imagen (opcional):</label>
+                                    <div className="ge-9a1ce7" >
+                                        <label className="ge-43ee0b" >Imagen (opcional):</label>
                                         {q.image ? (
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                                            <div className="ge-9e8b94" >
                                                 <img src={q.image} alt="Vista previa" style={{ maxHeight: '90px', maxWidth: '160px', borderRadius: '8px', border: '2px solid var(--line)', objectFit: 'cover' }} />
                                                 <button className="btn btn-sm danger" onClick={() => updateQuestion(qIdx, 'image', null)}>✕ Quitar imagen</button>
                                             </div>
                                         ) : (
                                             <div>
-                                                <input type="file" accept="image/*" style={{ display: 'none' }} id={`q-img-${qIdx}`} onChange={e => handleQuestionImage(qIdx, e.target.files?.[0])} />
+                                                <input type="file" accept="image/*" className="ge-9c7663"  id={`q-img-${qIdx}`} onChange={e => handleQuestionImage(qIdx, e.target.files?.[0])} />
                                                 <label htmlFor={`q-img-${qIdx}`} className="btn" style={{ cursor: 'pointer', padding: '4px 10px', fontSize: '0.8rem' }}><ImagePlus size={14} aria-hidden /> Añadir imagen</label>
                                             </div>
                                         )}
                                     </div>
 
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.8rem' }}>
-                                        <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Opciones (marca la correcta):</label>
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                    <div className="ge-9a1ce7" >
+                                        <label className="ge-43ee0b" >Opciones (marca la correcta):</label>
+                                        <div className="ge-60496a" >
                                             {q.options.map((opt, oIdx) => (
                                                 <div key={oIdx} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                                                     <input
@@ -1387,14 +1387,14 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                             ))}
                                         </div>
                                         {q.options.length < 4 && (
-                                            <button className="btn" style={{ alignSelf: 'flex-start', marginTop: '5px', padding: '4px 10px', fontSize: '0.8rem' }} onClick={() => addOption(qIdx)}>
+                                            <button className="btn ge-b865db"  onClick={() => addOption(qIdx)}>
                                                 <Plus size={14} aria-hidden /> Añadir opción
                                             </button>
                                         )}
                                     </div>
 
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                                        <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Explicación didáctica (opcional):</label>
+                                    <div className="ge-eeacc6" >
+                                        <label className="ge-43ee0b" >Explicación didáctica (opcional):</label>
                                         <textarea
                                             placeholder="Explica por qué esta es la respuesta correcta para retroalimentar a la clase..."
                                             value={q.explanation || ""}
@@ -1514,7 +1514,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                         {/* RIGHT: QUESTIONS & CONTROLS */}
                         <div className={`exam-main-col${isStage ? ' exam-main' : ''}`}>
                             {settings.timer && !isStage && (
-                                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                <div className="ge-1565c2" >
                                     <div className="timer-bar-container exam-timer-track">
                                         <div className="timer-bar" style={{
                                             width: isTimerActive ? `${(timeLeft / settings.duration) * 100}%` : '0%',
@@ -1557,8 +1557,8 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     <p style={{ fontSize: '0.85rem', margin: '10px 0', color: 'var(--text)' }}>
                                         Es la última pregunta. El equipo <strong>{activeTeam}</strong> tiene <strong>{scores[activeTeam] || 0} XP</strong>.
                                     </p>
-                                    <div style={{ margin: '15px 0' }}>
-                                        <label style={{ fontWeight: 'bold', display: 'block', marginBottom: '8px' }}>¿Cuántos puntos deseas apostar?</label>
+                                    <div className="ge-cd4a6b" >
+                                        <label className="ge-fbd141" >¿Cuántos puntos deseas apostar?</label>
                                         <input
                                             type="range" min="0" max={scores[activeTeam] || 0}
                                             value={wager}
@@ -1567,7 +1567,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                         />
                                         <div style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--primary)', marginTop: '5px' }}>{wager} XP</div>
                                     </div>
-                                    <button className="btn primary" style={{ width: '100%' }} onClick={() => {
+                                    <button className="btn primary ge-be70d9"  onClick={() => {
                                         audio.playSFX('click');
                                         setWagerConfirmed(true);
                                         if (settings.timer && !settings.quickMode) {
@@ -1603,7 +1603,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                                 </button>
                                             )}
                                             {activeJoker === 'shield' && (
-                                                <div style={{ fontSize: '0.8rem', color: '#ffeb3b', fontWeight: 'bold', marginTop: '5px' }}>🛡️ Escudo activo en este turno</div>
+                                                <div className="ge-19892b" >🛡️ Escudo activo en este turno</div>
                                             )}
                                             {!usedJokers[activeTeam]?.freeze && settings.timer && isTimerActive && (
                                                 <button className="btn" style={{ width: isStage ? 'auto' : '100%', padding: isStage ? '8px 14px' : '6px 12px', fontSize: isStage ? 'clamp(0.75rem, 1.05vw, 1.05rem)' : '0.8rem', background: 'var(--bg-secondary)', color: 'var(--text)', borderColor: 'var(--line)', boxShadow: 'none' }} onClick={useFreeze}>
@@ -1611,7 +1611,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                                 </button>
                                             )}
                                             {!isTimerActive && usedJokers[activeTeam]?.freeze && (
-                                                <div style={{ fontSize: '0.8rem', color: '#ffeb3b', fontWeight: 'bold', marginTop: '5px' }}>⏱️ Tiempo congelado en este turno</div>
+                                                <div className="ge-19892b" >⏱️ Tiempo congelado en este turno</div>
                                             )}
                                         </div>
                                     )}
@@ -1697,8 +1697,8 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                                     onClick={() => answer(i, !!roboTeam)}
                                                 >
                                                     <span style={{ opacity: 0.55, fontWeight: 900, fontSize: isStage ? '0.55em' : 'clamp(0.7rem, 1vw, 1rem)' }}>{i + 1}.</span>
-                                                    <span style={{ flex: 1, textAlign: 'left' }}>{opt}</span>
-                                                    {isResolved && i === question.correctIndex && <span style={{ fontWeight: 900 }}>✓</span>}
+                                                    <span className="ge-e9d3fa" >{opt}</span>
+                                                    {isResolved && i === question.correctIndex && <span className="ge-2315e9" >✓</span>}
                                                 </button>
                                             );
                                         })}
@@ -1753,7 +1753,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                             {/* Temporary "wrong, rebound coming" feedback */}
                             {feedback && feedback.type === 'incorrect_temporary' && (
                                 <div className="card shake" style={{ background: 'var(--error)', color: 'white', textAlign: 'center', padding: '10px', border: '3px solid var(--line)', margin: 0 }}>
-                                    <div style={{ fontWeight: 'bold' }}>{feedback.msg}</div>
+                                    <div className="ge-2dfdc7" >{feedback.msg}</div>
                                 </div>
                             )}
                         </div>
@@ -1821,9 +1821,9 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                 {/* ===================== RESULTS PHASE ===================== */}
                 {exam && currentQuestion === -1 && (
-                    <div style={{ textAlign: 'center', padding: '1rem' }}>
+                    <div className="ge-04cc6e" >
                         <h2 style={{ fontSize: '2.5rem', color: 'var(--primary)' }}>🏆 {RNG.getFlavor('final')}</h2>
-                        <div className="podium" style={{ marginTop: '2rem' }}>
+                        <div className="podium ge-53a129" >
                             {Object.entries(scores)
                                 .sort((a, b) => b[1] - a[1])
                                 .map(([team, val], i) => (
@@ -1837,18 +1837,18 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                         background: i === 0 ? 'rgba(var(--primary-rgb), 0.1)' : 'transparent',
                                         borderColor: i === 0 ? 'var(--primary)' : 'var(--line)'
                                     }}>
-                                        <span style={{ display: 'flex', alignItems: 'center' }}>{renderAvatar(team, 40)}</span>
+                                        <span className="ge-9f45f8" >{renderAvatar(team, 40)}</span>
                                         <div>
-                                            <div style={{ fontSize: '1.2rem', fontWeight: 900 }}>
+                                            <div className="ge-e3b3d7" >
                                                 {i === 0 ? '🥇 Primer lugar' : i === 1 ? '🥈 Segundo lugar' : i === 2 ? '🥉 Tercer lugar' : `#${i + 1}`}
                                             </div>
-                                            <div style={{ fontSize: '1.5rem' }}>{team}</div>
-                                            <div className="pill" style={{ display: 'inline-block', marginTop: '5px' }}>{val} XP</div>
+                                            <div className="ge-35470c" >{team}</div>
+                                            <div className="pill ge-e64412" >{val} XP</div>
                                         </div>
                                     </div>
                                 ))}
                         </div>
-                        <div className="row" style={{ justifyContent: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '2rem' }}>
+                        <div className="row ge-d827ee" >
                             <button className="btn primary" onClick={replaySameTeams}><RotateCcw size={16} aria-hidden /> Jugar de nuevo (mismos equipos)</button>
                             <button className="btn" onClick={exportResults}><Download size={16} aria-hidden /> Exportar resultados</button>
                             <button className="btn" onClick={() => { setExam(null); setSetupPhase('upload'); }}>🆕 Nuevo examen</button>

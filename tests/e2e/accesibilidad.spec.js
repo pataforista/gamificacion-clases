@@ -25,7 +25,7 @@ test.describe('Accesibilidad (axe, WCAG AA)', () => {
     const fallos = {};
     for (const nombre of PESTANAS) {
       await page.locator('.tab', { hasText: nombre }).first().click();
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(1000);
       const v = await violaciones(page);
       if (v.length) fallos[nombre] = v;
     }

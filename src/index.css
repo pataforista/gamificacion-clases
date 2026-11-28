@@ -2898,3 +2898,50 @@ select.pill,
 
 /* Encabezado del examen: los botones bajan de línea en vez de cortarse. */
 .exam-head > div { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+
+/* Estilos fijos del examen grupal, pasados de la línea a clases. */
+.ge-019b32 { position: relative; }
+.ge-01e4da { margin-top: 0.6rem; }
+.ge-04cc6e { text-align: center; padding: 1rem; }
+.ge-09a651 { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ge-09e0a8 { justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.ge-1565c2 { display: flex; gap: 8px; align-items: center; }
+.ge-19892b { font-size: 0.8rem; color: #ffeb3b; font-weight: bold; margin-top: 5px; }
+.ge-199b58 { font-size: 0.75rem; }
+.ge-22f146 { margin: 6px 0; }
+.ge-2315e9 { font-weight: 900; }
+.ge-265908 { cursor: pointer; }
+.ge-29ddfe { margin-bottom: 0.5rem; }
+.ge-2dfdc7 { font-weight: bold; }
+.ge-329a9c { margin-bottom: 1rem; }
+.ge-34cba5 { padding: 6px; margin-top: 4px; }
+.ge-35470c { font-size: 1.5rem; }
+.ge-419152 { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.ge-43ee0b { font-size: 0.85rem; font-weight: bold; }
+.ge-53a129 { margin-top: 2rem; }
+.ge-598951 { display: flex; align-items: center; gap: 8px; }
+.ge-60496a { display: flex; flex-direction: column; gap: 8px; }
+.ge-626e5f { padding: 2px 8px; font-size: 0.8rem; }
+.ge-94b74b { font-size: 0.8rem; }
+.ge-9a1ce7 { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.8rem; }
+.ge-9c7663 { display: none; }
+.ge-9e8b94 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ge-9ea235 { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+.ge-9f45f8 { display: flex; align-items: center; }
+.ge-a886ac { justify-content: space-between; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 8px; }
+.ge-b29cf5 { display: flex; gap: 6px; }
+.ge-b6af11 { flex: 1; min-width: 140px; }
+.ge-b865db { align-self: flex-start; margin-top: 5px; padding: 4px 10px; font-size: 0.8rem; }
+.ge-bccd11 { margin-top: 8px; }
+.ge-be70d9 { width: 100%; }
+.ge-cd4a6b { margin: 15px 0; }
+.ge-d827ee { justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 2rem; }
+.ge-e01f53 { display: flex; flex-direction: column; gap: 1.2rem; max-height: 60vh; overflow-y: auto; padding-right: 5px; }
+.ge-e3b3d7 { font-size: 1.2rem; font-weight: 900; }
+.ge-e64412 { display: inline-block; margin-top: 5px; }
+.ge-e9d3fa { flex: 1; text-align: left; }
+.ge-eeacc6 { display: flex; flex-direction: column; gap: 0.5rem; }
+.ge-f6779d { display: flex; gap: 10px; align-items: center; }
+.ge-f9038f { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 1rem; }
+.ge-fbd141 { font-weight: bold; display: block; margin-bottom: 8px; }
+.ge-fef8e6 { margin: 15px 0; flex-wrap: wrap; gap: 10px; }
