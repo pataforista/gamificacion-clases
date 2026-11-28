@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, Trash2, Shuffle as ShuffleIcon, Save } from 'lucide-react';
 import { RNG, cleanLines } from '../utils/rng';
+import { sumarParticipacion, participacionCSV } from '../utils/participacion';
+import { UserX, Download } from 'lucide-react';
 import { useNotifications } from './NotificationContext';
 import { usePersistence } from '../hooks/usePersistence';
 import Shuffle from './Shuffle';
@@ -71,15 +73,51 @@ const Picker = ({ onItemsChange, items = [] }) => {
         updateState({ savedRosters: savedRosters.filter(x => x.id !== r.id) });
     };
 
+    const ausentes = state.ausentes || [];
+    const toggleAusente = (nombre) => updateState(prev => {
+        const lista = prev.ausentes || [];
+        return { ausentes: lista.includes(nombre) ? lista.filter(x => x !== nombre) : [...lista, nombre] };
+    });
+
+    // Registro de participación: une la lista actual con los nombres que ya tienen historial.
+    const part = state.participacion || {};
+    const nombresPart = Array.from(new Set([...items, ...Object.keys(part)]));
+    const filasPart = nombresPart.map(nombre => ({
+        nombre,
+        salidas: part[nombre]?.salidas || 0,
+        aciertos: part[nombre]?.aciertos || 0,
+        fallos: part[nombre]?.fallos || 0,
+    }));
+
+    const exportarParticipacion = () => {
+        const blob = new Blob([participacionCSV(part, nombresPart)], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'participacion.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    const borrarParticipacion = async () => {
+        const ok = await confirm('Borrar participación', '¿Borrar el registro de salidas, aciertos y fallos de todos los alumnos? No se puede deshacer.');
+        if (ok) updateState({ participacion: {} });
+    };
+
     const pickOne = async () => {
-        const cleaned = cleanLines(inputText);
-        if (cleaned.length === 0) {
+        const todos = cleanLines(inputText);
+        const cleaned = todos.filter(n => !ausentes.includes(n));
+        if (todos.length === 0) {
             return await alert("Faltan datos", "Escribe algunos nombres o términos primero para poder sortear.");
+        }
+        if (cleaned.length === 0) {
+            return await alert("Nadie disponible", "Todos los nombres están marcados como ausentes hoy. Quita alguna marca para sortear.");
         }
         const key = RNG.keyFromItems("picker", cleaned);
         const chosen = RNG.pick(cleaned, key);
         setResult(chosen);
         setHistory((prev) => [chosen, ...prev].slice(0, 10));
+        updateState(prev => ({ participacion: sumarParticipacion(prev.participacion, chosen, 'salidas') }));
     };
 
     return (
@@ -116,6 +154,35 @@ const Picker = ({ onItemsChange, items = [] }) => {
                     rows={6}
                     style={{ width: '100%', marginTop: '10px' }}
                 />
+
+                <div className="absent-box">
+                    <div className="absent-head">
+                        <strong><UserX size={16} aria-hidden /> Hoy no vinieron</strong>
+                        {ausentes.length > 0 && (
+                            <button type="button" className="btn btn-sm" onClick={() => updateState({ ausentes: [] })}>Ya llegaron todos</button>
+                        )}
+                    </div>
+                    {items.length === 0 ? (
+                        <p className="muted">Escribe la lista para marcar a quien no vino. Esos alumnos no saldrán en el sorteo ni en las demás herramientas.</p>
+                    ) : (
+                        <div className="absent-chips">
+                            {items.map(n => {
+                                const ausente = ausentes.includes(n);
+                                return (
+                                    <button
+                                        key={n}
+                                        type="button"
+                                        className={`absent-chip${ausente ? ' on' : ''}`}
+                                        aria-pressed={ausente}
+                                        onClick={() => toggleAusente(n)}
+                                    >
+                                        {ausente ? '✕ ' : ''}{n}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
 
                 <div className="divider"></div>
 
@@ -183,6 +250,40 @@ const Picker = ({ onItemsChange, items = [] }) => {
                         <div className="smallout">Sin sorteos recientes.</div>
                     )}
                 </div>
+            </div>
+
+            <div className="card card-quiet" style={{ gridColumn: '1 / -1' }}>
+                <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                    <h2 style={{ margin: 0 }}>Participación</h2>
+                    <div className="row">
+                        <button className="btn" onClick={exportarParticipacion} disabled={filasPart.length === 0}><Download size={16} aria-hidden /> Descargar CSV</button>
+                        <button className="btn danger" onClick={borrarParticipacion} disabled={filasPart.length === 0}>Borrar registro</button>
+                    </div>
+                </div>
+                <p className="muted" style={{ margin: '0.5rem 0 1rem' }}>
+                    Cuántas veces salió cada alumno en el sorteo y en la trivia, y cuántos aciertos y fallos tuvo.
+                </p>
+                {filasPart.length === 0 ? (
+                    <div className="smallout">Aún no hay sorteos registrados.</div>
+                ) : (
+                    <div className="table-wrap">
+                        <table className="part-table">
+                            <thead>
+                                <tr><th>Alumno</th><th>Salidas</th><th>Aciertos</th><th>Fallos</th></tr>
+                            </thead>
+                            <tbody>
+                                {filasPart.map(f => (
+                                    <tr key={f.nombre}>
+                                        <td>{f.nombre}{ausentes.includes(f.nombre) && <span className="pill absent-pill">ausente hoy</span>}</td>
+                                        <td>{f.salidas}</td>
+                                        <td>{f.aciertos}</td>
+                                        <td>{f.fallos}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
             </div>
         </div>
     );

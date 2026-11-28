@@ -187,7 +187,6 @@ const App = () => {
       window.removeEventListener('abrir-bienvenida', onWelcome);
     };
     // openTab sólo usa setters de estado, estables entre renders.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -199,9 +198,12 @@ const App = () => {
 
   const activeLabel = ALL_TABS.find(t => t.id === activeTab)?.label || '';
 
-  const pickerItems = state.pickerItems && state.pickerItems.length > 0 
-    ? state.pickerItems 
+  const baseItems = state.pickerItems && state.pickerItems.length > 0
+    ? state.pickerItems
     : ['Estudiante A', 'Estudiante B', 'Residente', 'Interno', 'Jefe'];
+  // Los alumnos que no vinieron hoy no salen en ninguna herramienta.
+  const ausentes = state.ausentes || [];
+  const pickerItems = baseItems.filter(n => !ausentes.includes(n));
 
   const setPickerItems = (items) => updateState({ pickerItems: items });
 

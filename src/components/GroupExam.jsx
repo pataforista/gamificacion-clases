@@ -13,6 +13,48 @@ import BoardGame from './BoardGame';
 import { MaybeFit } from './AutoFit';
 import AvatarSelector from './AvatarSelector';
 import { listExams, getExam, saveExam, deleteExam } from '../utils/examStore';
+import { parseExamText } from '../utils/examText';
+
+// Ajustes del juego: se recuerdan entre sesiones de este navegador.
+const AJUSTES_KEY = 'examen-ajustes';
+const AJUSTES_DEFAULT = {
+    timer: true,
+    rebote: true,
+    jokers: true,
+    suspense: true,
+    duration: 25,
+    quickMode: false,
+    shuffleQuestions: false,
+    shuffleOptions: true,
+};
+const cargarAjustes = () => {
+    try {
+        const guardados = JSON.parse(localStorage.getItem(AJUSTES_KEY) || 'null');
+        if (!guardados || typeof guardados !== 'object') return AJUSTES_DEFAULT;
+        const out = { ...AJUSTES_DEFAULT };
+        for (const k of Object.keys(AJUSTES_DEFAULT)) {
+            if (typeof guardados[k] === typeof AJUSTES_DEFAULT[k]) out[k] = guardados[k];
+        }
+        if (out.duration < 5 || out.duration > 120) out.duration = AJUSTES_DEFAULT.duration;
+        return out;
+    } catch {
+        return AJUSTES_DEFAULT;
+    }
+};
+
+// Ejemplo que se muestra en el cuadro para pegar preguntas como texto.
+const EJEMPLO_TEXTO = `¿Cuál es el órgano más grande del cuerpo humano?
+a) El corazón
+b) El hígado
+*c) La piel
+d) Los pulmones
+Explicación: La piel cubre toda la superficie externa del cuerpo.
+
+¿Cuántos pares de nervios craneales hay?
+a) 10
+*b) 12
+c) 31
+d) 8`;
 
 // Helper: detect whether an avatar value is an image (path/data) or an emoji
 const isImageAvatar = (value) =>
@@ -96,6 +138,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     // Biblioteca local de exámenes (IndexedDB)
     const [savedExams, setSavedExams] = useState([]);
     const [examName, setExamName] = useState('');
+    const [pasteText, setPasteText] = useState('');
     const [currentExamId, setCurrentExamId] = useState(null);
 
     const [exam, setExam] = useState(null);
@@ -110,16 +153,10 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     const [showMusicMenu, setShowMusicMenu] = useState(false);
 
     // Game show settings
-    const [settings, setSettings] = useState({
-        timer: true,
-        rebote: true,
-        jokers: true,
-        suspense: true,
-        duration: 25,
-        quickMode: false,
-        shuffleQuestions: false,
-        shuffleOptions: true,
-    });
+    const [settings, setSettings] = useState(cargarAjustes);
+    useEffect(() => {
+        try { localStorage.setItem(AJUSTES_KEY, JSON.stringify(settings)); } catch { /* sin almacenamiento */ }
+    }, [settings]);
 
     const [timeLeft, setTimeLeft] = useState(0);
     const [isTimerActive, setIsTimerActive] = useState(false);
@@ -607,6 +644,20 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         setSetupPhase('avatar');
     };
 
+    // Pegar preguntas en texto: se revisan en el editor antes de jugar.
+    const importPasted = async () => {
+        const { questions, errors } = parseExamText(pasteText);
+        if (errors.length > 0) {
+            audio.playSFX('incorrect');
+            return await alert('Revisa el texto', errors.slice(0, 3).join(' '));
+        }
+        setEditedQuestions(questions);
+        setExamName('');
+        setCurrentExamId(null);
+        audio.playSFX('click');
+        setSetupPhase('edit');
+    };
+
     const startEditing = () => {
         audio.playSFX('click');
         if (exam && exam.questions) setEditedQuestions(exam.questions);
@@ -623,6 +674,11 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     }, []);
 
     useEffect(() => { refreshExams(); }, [refreshExams]);
+    // El respaldo puede traer exámenes nuevos mientras esta pestaña está abierta.
+    useEffect(() => {
+        window.addEventListener('examenes-cambiaron', refreshExams);
+        return () => window.removeEventListener('examenes-cambiaron', refreshExams);
+    }, [refreshExams]);
 
     const saveToLibrary = async () => {
         try {
@@ -1189,6 +1245,27 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                 <div style={{ marginTop: '8px' }}>El campo <strong>image</strong> es opcional (una URL, o añádela desde el editor para incrustarla y que funcione sin conexión).</div>
                             </div>
                         )}
+
+                        <div className="paste-box">
+                            <h3>Pegar preguntas como texto</h3>
+                            <p className="muted">
+                                Escribe la pregunta, una opción por línea con su letra y marca la correcta con <strong>*</strong>.
+                                Separa cada pregunta con una línea en blanco. La línea «Explicación:» es opcional.
+                            </p>
+                            <textarea
+                                rows={8}
+                                value={pasteText}
+                                onChange={e => setPasteText(e.target.value)}
+                                placeholder={EJEMPLO_TEXTO}
+                                aria-label="Preguntas en texto"
+                            />
+                            <div className="row" style={{ marginTop: '0.6rem' }}>
+                                <button className="btn primary" onClick={importPasted} disabled={!pasteText.trim()}>
+                                    <PencilRuler size={16} aria-hidden /> Revisar en el editor
+                                </button>
+                                <button className="btn" onClick={() => setPasteText(EJEMPLO_TEXTO)}>Usar ejemplo</button>
+                            </div>
+                        </div>
 
                         <div className="divider"></div>
                         <h3>Ajustes del juego</h3>

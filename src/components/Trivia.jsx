@@ -4,6 +4,7 @@ import { RNG, cleanLines } from '../utils/rng';
 import { useNotifications } from './NotificationContext';
 import { useAudio } from './AudioContext';
 import { usePersistence } from '../hooks/usePersistence';
+import { sumarParticipacion } from '../utils/participacion';
 
 const DEFAULT_QUESTIONS = [
   { q: '¿Cuál es el hueso más largo del cuerpo humano?', a: 'Fémur' },
@@ -122,6 +123,7 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
     setActive(false);
     setShowAnswer(true);
     setScore(s => ({ ...s, correct: s.correct + 1 }));
+    if (student) updateState(prev => ({ participacion: sumarParticipacion(prev.participacion, student, 'aciertos') }));
     confetti({ particleCount: 80, spread: 50, origin: { x: 0.5, y: 0.4 } });
     if (navigator.vibrate) navigator.vibrate([60, 30, 60]);
     audio.playSFX('correct');
@@ -133,6 +135,7 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
     setActive(false);
     setShowAnswer(true);
     setScore(s => ({ ...s, wrong: s.wrong + 1 }));
+    if (student) updateState(prev => ({ participacion: sumarParticipacion(prev.participacion, student, 'fallos') }));
     if (navigator.vibrate) navigator.vibrate([200]);
     audio.playSFX('incorrect');
     notify(RNG.getFlavor('wrong'), 'xp', '❌');

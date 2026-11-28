@@ -23,6 +23,18 @@ La primera vez que se abre, una pantalla de bienvenida explica lo esencial en tr
 | `Enter` / `Espacio` | En el Examen grupal, continúa tras la respuesta |
 | `Esc` | Cierra diálogos y el modo proyector |
 
+### Sorteo: ausentes y participación
+
+En **Sorteo**, marca con un clic a quien no vino hoy: no sale en ninguna herramienta. Cada sorteo, respuesta de trivia y turno de Clase en vivo queda anotado en la tabla *Participación*, que se descarga en CSV.
+
+### Progreso por grupo
+
+En **Progreso RPG**, el selector *Grupo* guarda XP, energía e insignias por separado para cada grupo (por ejemplo 2° A y 2° B). *Crear grupo* agrega uno nuevo.
+
+### Examen sin JSON
+
+En el Examen grupal puedes **pegar las preguntas como texto**: una pregunta, sus opciones con letra y `*` en la correcta, y una línea en blanco entre preguntas. Luego se revisan en el editor.
+
 ### Formato del examen (JSON)
 
 ```json

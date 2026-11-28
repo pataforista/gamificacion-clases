@@ -2758,3 +2758,51 @@ select.pill,
   font-weight: 800;
   font-size: 0.8rem;
 }
+
+/* ---- Sorteo: ausentes y participación ---- */
+.absent-box {
+  margin-top: 1rem;
+  padding: 0.8rem 0.9rem;
+  border: 2px dashed var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: var(--bg-tint);
+}
+.absent-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.absent-head strong { display: inline-flex; align-items: center; gap: 0.4rem; }
+.absent-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.absent-chip {
+  min-height: 36px;
+  padding: 0.25rem 0.7rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--bg-secondary);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 600;
+  cursor: pointer;
+}
+.absent-chip.on { background: var(--muted); color: var(--bg-secondary); text-decoration: line-through; }
+.absent-pill { margin-left: 0.5rem; font-size: 0.7rem; }
+.table-wrap { overflow-x: auto; }
+.part-table { width: 100%; border-collapse: collapse; font-size: var(--fs-base); }
+.part-table th, .part-table td { padding: 0.5rem 0.6rem; border-bottom: 1px dashed var(--line-soft); text-align: left; }
+.part-table th { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.03em; color: var(--text-secondary); }
+.part-table td:not(:first-child), .part-table th:not(:first-child) { text-align: center; font-variant-numeric: tabular-nums; }
+
+/* ---- Progreso RPG: grupo activo ---- */
+.group-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.8rem 1.2rem; margin-bottom: 1.2rem; }
+.group-bar-main { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.group-bar-main select { min-width: 180px; }
+.group-bar-new { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.group-bar-new input { min-width: 220px; }
+
+/* ---- Examen grupal: pegar preguntas como texto ---- */
+.paste-box {
+  margin: 1rem 0 0.5rem;
+  padding: 0.9rem 1rem;
+  border: 2px dashed var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: var(--bg-tint);
+}
+.paste-box h3 { margin-bottom: 0.3rem; }
+.paste-box textarea { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--fs-sm); }

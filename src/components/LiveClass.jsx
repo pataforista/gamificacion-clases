@@ -3,6 +3,7 @@ import { usePersistence } from '../hooks/usePersistence';
 import { useNotifications } from './NotificationContext';
 import { useAudio } from './AudioContext';
 import { RNG } from '../utils/rng';
+import { sumarParticipacion } from '../utils/participacion';
 import { motion, AnimatePresence } from 'motion/react';
 import { Timer, Shuffle } from 'lucide-react';
 import TrafficLight from './TrafficLight';
@@ -100,6 +101,7 @@ const LiveClass = ({ pickerItems = [] }) => {
             const key = RNG.keyFromItems("live_pick", pickerItems);
             const chosen = RNG.pick(pickerItems, key);
             setLastWinner(chosen);
+            updateState(prev => ({ participacion: sumarParticipacion(prev.participacion, chosen, 'salidas') }));
             audio.playSFX('boing');
             if (navigator.vibrate) navigator.vibrate(100);
             notify(`¡Turno de ${chosen}!`, 'achievement', '🎲');

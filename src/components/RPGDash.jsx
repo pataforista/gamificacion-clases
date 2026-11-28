@@ -8,6 +8,7 @@ import CountUp from './CountUp';
 import confetti from 'canvas-confetti';
 import gsap from 'gsap';
 import { RNG } from '../utils/rng';
+import { listExams, getExam, saveExam } from '../utils/examStore';
 
 const BADGES = [
     { id: 'eye', name: 'Ojo Clínico', nameGen: 'Gran Observador', icon: '👁️', detail: 'Detectar un síntoma o detalle clave' },
@@ -16,10 +17,22 @@ const BADGES = [
     { id: 'fast', name: 'Velocidad', nameGen: 'Rayos', icon: '⚡', detail: 'Resolver bajo presión' },
 ];
 
+const VACIO_GRUPO = { xp: 0, health: 100, badges: [] };
+
+// Foto del progreso del grupo activo, para guardarla en gruposRPG antes de cambiar.
+const guardarGrupoActivo = (s) => ({
+    ...(s.gruposRPG || {}),
+    [s.grupoActivo || 'General']: { xp: s.xp, health: s.health, badges: s.badges },
+});
+
 const RPGDash = ({ theme, updateTheme }) => {
     const { state, updateState, resetState, importState } = usePersistence();
     const { notify, confirm, alert } = useNotifications();
     const [promotion, setPromotion] = useState(null);
+    const [nuevoGrupo, setNuevoGrupo] = useState('');
+    const grupoActivo = state.grupoActivo || 'General';
+    const gruposGuardados = state.gruposRPG || {};
+    const listaGrupos = Array.from(new Set([grupoActivo, ...Object.keys(gruposGuardados)]));
     const prevRankRef = useRef(null);
     const prevModeRef = useRef(state.rpgMode || 'medical');
     const prevXpRef = useRef(state.xp);
@@ -86,6 +99,22 @@ const RPGDash = ({ theme, updateTheme }) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [state.xp, mode]);
 
+    // Cambiar de grupo guarda el progreso del actual y carga el del otro. No es
+    // un ascenso, así que no dispara la celebración.
+    const cambiarGrupo = (nombre) => {
+        const limpio = (nombre || '').trim().slice(0, 40);
+        if (!limpio || limpio === grupoActivo) return;
+        const destino = gruposGuardados[limpio] || VACIO_GRUPO;
+        prevRankRef.current = getRank(destino.xp);
+        prevXpRef.current = destino.xp;
+        updateState(prev => {
+            const mapa = guardarGrupoActivo(prev);
+            const d = mapa[limpio] || VACIO_GRUPO;
+            return { gruposRPG: mapa, grupoActivo: limpio, xp: d.xp, health: d.health, badges: d.badges };
+        });
+        setNuevoGrupo('');
+    };
+
     const handleXP = (amount) => {
         updateState({ xp: Math.max(0, state.xp + amount) });
         if (amount > 0) {
@@ -111,13 +140,23 @@ const RPGDash = ({ theme, updateTheme }) => {
     };
 
     // Respaldo total: progreso + lista de alumnos + títulos + tema, en un archivo.
-    const exportData = () => {
+    // Incluye también los exámenes de la biblioteca (IndexedDB), para que cambiar de
+    // computadora no obligue a volver a escribirlos.
+    const exportData = async () => {
+        let examenes = [];
+        try {
+            const lista = await listExams();
+            examenes = (await Promise.all(lista.map(e => getExam(e.id)))).filter(Boolean);
+        } catch (err) {
+            console.warn('No se pudieron leer los exámenes para el respaldo:', err);
+        }
         const backup = {
             app: 'medclass-pro',
             type: 'backup',
-            version: 1,
+            version: 2,
             exportedAt: new Date().toISOString(),
-            state,
+            state: { ...state, gruposRPG: guardarGrupoActivo(state) },
+            examenes,
             theme: theme || localStorage.getItem('app-theme') || 'theme-memphis',
         };
         const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
@@ -157,13 +196,24 @@ const RPGDash = ({ theme, updateTheme }) => {
 
         importState(incoming);
         if (data && data.theme && updateTheme) updateTheme(data.theme);
-        notify('Respaldo restaurado', 'achievement', '✅');
+        let examenes = 0;
+        if (Array.isArray(data.examenes)) {
+            for (const ex of data.examenes) {
+                if (!ex || typeof ex.id !== 'string' || typeof ex.name !== 'string' || !Array.isArray(ex.questions)) continue;
+                try {
+                    await saveExam({ id: ex.id, name: ex.name, questions: ex.questions });
+                    examenes++;
+                } catch { /* se omite el examen que no se pudo guardar */ }
+            }
+            window.dispatchEvent(new Event('examenes-cambiaron'));
+        }
+        notify(examenes ? `Respaldo restaurado (${examenes} examen(es))` : 'Respaldo restaurado', 'achievement', '✅');
     };
 
     const handleReset = async () => {
         const confirmed = await confirm(
             "Reiniciar progreso",
-            `¿Reiniciar XP, salud y logros? Tu lista de alumnos y el título de la materia se conservan.`
+            `¿Reiniciar XP, salud y logros del grupo "${grupoActivo}"? Los demás grupos, la lista de alumnos y el título se conservan.`
         );
         if (confirmed) {
             resetState(true); // preserveRoster
@@ -172,6 +222,26 @@ const RPGDash = ({ theme, updateTheme }) => {
 
     return (
         <>
+            <div className="card card-quiet group-bar">
+                <div className="group-bar-main">
+                    <strong>Grupo</strong>
+                    <select aria-label="Grupo de progreso" value={grupoActivo} onChange={(e) => cambiarGrupo(e.target.value)}>
+                        {listaGrupos.map(g => <option key={g} value={g}>{g}</option>)}
+                    </select>
+                    <span className="muted">Cada grupo tiene su propio XP, energía e insignias.</span>
+                </div>
+                <form className="group-bar-new" onSubmit={(e) => { e.preventDefault(); cambiarGrupo(nuevoGrupo); }}>
+                    <input
+                        type="text"
+                        value={nuevoGrupo}
+                        onChange={(e) => setNuevoGrupo(e.target.value)}
+                        placeholder="Nuevo grupo (ej. 2° B)"
+                        aria-label="Nombre del nuevo grupo"
+                        maxLength={40}
+                    />
+                    <button type="submit" className="btn" disabled={!nuevoGrupo.trim()}>Crear grupo</button>
+                </form>
+            </div>
             <div className="grid rpg-grid">
                 <div className="card card-main rpg-rank">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
