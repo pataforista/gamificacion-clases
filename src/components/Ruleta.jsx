@@ -227,14 +227,14 @@ const Ruleta = ({ items = [] }) => {
 
   return (
     <div className="grid">
-      <div ref={fsRef} className="card card-main fs-card ge-f5c308" >
-        <div className="row ge-a7f831" >
-          <h2 className="ge-1c244e" >Ruleta de decisiones</h2>
+      <div ref={fsRef} className="card card-main fs-card ruleta-1" >
+        <div className="row ruleta-2" >
+          <h2 className="compartido-5" >Ruleta de decisiones</h2>
           <button className="btn btn-sm" onClick={toggleFullscreen}>
             {isFullscreen ? <><Minimize2 size={16} aria-hidden /> Salir</> : <><Maximize2 size={16} aria-hidden /> Proyector</>}
           </button>
         </div>
-        <p className="muted ge-329a9c" >Gira la ruleta para elegir un tema, una actividad o un estudiante al azar.</p>
+        <p className="muted compartido-6" >Gira la ruleta para elegir un tema, una actividad o un estudiante al azar.</p>
 
         <canvas
           ref={canvasRef}
@@ -245,10 +245,10 @@ const Ruleta = ({ items = [] }) => {
           onClick={spin}
         />
 
-        <div className="divider ge-4880b9"  />
+        <div className="divider ruleta-3"  />
 
-        <div className="row ge-a82761" >
-          <button className="btn primary ge-d2dc0a" onClick={spin} disabled={spinning} >
+        <div className="row ruleta-4" >
+          <button className="btn primary compartido-11" onClick={spin} disabled={spinning} >
             {spinning ? 'Girando…' : '¡Girar!'}
           </button>
           <button className="btn" onClick={() => setWinner(null)}>
@@ -267,8 +267,8 @@ const Ruleta = ({ items = [] }) => {
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
               className="winner-modal"
             >
-              <div className="ge-5a6eb7" >¡Eso cuate, el ganador es!</div>
-              <div className="ge-8b01c5" >{winner}</div>
+              <div className="ruleta-5" >¡Eso cuate, el ganador es!</div>
+              <div className="ruleta-6" >{winner}</div>
               <button className="btn primary" onClick={() => setWinner(null)}>¡Dale!</button>
             </motion.div>
           )}
@@ -276,8 +276,8 @@ const Ruleta = ({ items = [] }) => {
       </div>
 
       <div className="card card-quiet">
-        <div className="row ge-7e5ee0" >
-          <h2 className="ge-1c244e" >Opciones ({options.length})</h2>
+        <div className="row compartido-4" >
+          <h2 className="compartido-5" >Opciones ({options.length})</h2>
           {/* La ruleta copia la lista del Sorteo sólo al abrirse; si después se
               carga otro grupo, este botón la vuelve a traer. */}
           <button
@@ -292,25 +292,25 @@ const Ruleta = ({ items = [] }) => {
             Usar lista del Sorteo
           </button>
         </div>
-        <label className="ge-7f656b" >Una opción por línea</label>
+        <label className="ruleta-7" >Una opción por línea</label>
         <textarea
           aria-label="Opciones de la ruleta"
           value={inputText}
           onChange={handleTextChange}
           disabled={spinning}
           rows={10}
-          placeholder="Escribe las opciones aquí&#10;Opción A&#10;Opción B&#10;Opción C" className="ge-bbf9e0" 
+          placeholder="Escribe las opciones aquí&#10;Opción A&#10;Opción B&#10;Opción C" className="ruleta-8" 
         />
 
         {history.length > 0 && (
           <>
             <div className="divider" />
             <h2>Historial</h2>
-            <div className="ge-a21e0f" >
+            <div className="compartido-21" >
               {history.map((h, i) => (
                 <div
                   key={i}
-                  className="smallout ge-38d71a"
+                  className="smallout ruleta-9"
                   
                 >
                   <span>{h}</span>

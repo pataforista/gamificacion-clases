@@ -13,7 +13,7 @@ const AnimatedItem = ({ children, delay = 0, index, onMouseEnter, onClick }) => 
       onClick={onClick}
       initial={{ scale: 0.7, opacity: 0 }}
       animate={inView ? { scale: 1, opacity: 1 } : { scale: 0.7, opacity: 0 }}
-      transition={{ duration: 0.2, delay }} className="ge-964a77" 
+      transition={{ duration: 0.2, delay }} className="animatedlist-1" 
     >
       {children}
     </motion.div>

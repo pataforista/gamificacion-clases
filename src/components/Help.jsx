@@ -234,7 +234,7 @@ const Help = () => {
         </p>
         <button
           type="button"
-          className="btn ge-329a9c"
+          className="btn compartido-6"
           
           onClick={() => window.dispatchEvent(new Event('abrir-bienvenida'))}
         >

@@ -29,7 +29,7 @@ const AvatarSelector = ({ teams = [], onComplete, onBack }) => {
 
   if (!currentTeam) {
     return (
-      <div className="card ge-1be9da" >
+      <div className="card avatarselector-1" >
         <h2>Sin equipos</h2>
         <p className="muted">Escribe los nombres de los equipos en la pestaña Sorteo y vuelve a empezar.</p>
         {onBack && <button className="btn" onClick={onBack}>Volver</button>}
@@ -41,35 +41,35 @@ const AvatarSelector = ({ teams = [], onComplete, onBack }) => {
   const currentPick = selections[currentTeam];
 
   return (
-    <div className="card ge-7bdfe8" >
-      <h2 className="ge-d8ee86" >¡Elige tu personaje!</h2>
+    <div className="card avatarselector-2" >
+      <h2 className="avatarselector-3" >¡Elige tu personaje!</h2>
       <div className="divider"></div>
       
-      <div className="ge-fb4bfd" >
-        <div className="ge-90e7f3" >
-          Equipo: <span className="ge-f7de82" >{currentTeam}</span>
+      <div className="avatarselector-4" >
+        <div className="avatarselector-5" >
+          Equipo: <span className="avatarselector-6" >{currentTeam}</span>
         </div>
         <div className="pill">Paso {activeTeamIdx + 1} de {teams.length}</div>
-        <div className="ge-dedc98" >
+        <div className="avatarselector-7" >
           <button type="button" className="btn good" onClick={randomAll}>
             🎲 Personajes al azar y empezar
           </button>
         </div>
       </div>
 
-      <div className="ge-c69fb0" >
+      <div className="avatarselector-8" >
         {SPRITE_CATEGORIES.map(c => (
           <button
             key={c.id}
             className={`btn cat-btn${c.id === category.id ? ' primary' : ''}`}
             onClick={() => setCategoryId(c.id)}
           >
-            {c.label} <span className="ge-96884b" >({c.items.length})</span>
+            {c.label} <span className="avatarselector-9" >({c.items.length})</span>
           </button>
         ))}
       </div>
 
-      <div className="ge-010ff0" >
+      <div className="avatarselector-10" >
         {category.items.map((path) => {
           // Un avatar tomado por OTRO equipo no se puede repetir (siempre alcanzan:
           // hay muchos más avatares que equipos posibles).
@@ -84,7 +84,7 @@ const AvatarSelector = ({ teams = [], onComplete, onBack }) => {
               aria-pressed={isMine}
               onClick={() => handleSelect(path)}
             >
-              {isEmoji ? path : <img src={path} alt="avatar" loading="lazy" className="ge-231c1e"  />}
+              {isEmoji ? path : <img src={path} alt="avatar" loading="lazy" className="avatarselector-11"  />}
             </button>
           );
         })}
@@ -92,8 +92,8 @@ const AvatarSelector = ({ teams = [], onComplete, onBack }) => {
 
       <div className="divider"></div>
       
-      <div className="ge-3607c3" >
-        <div className="ge-830d01" >
+      <div className="compartido-1" >
+        <div className="avatarselector-12" >
           {onBack && <button className="btn" onClick={onBack}>Cancelar</button>}
           <button className="btn" onClick={() => setActiveTeamIdx(Math.max(0, activeTeamIdx - 1))} disabled={activeTeamIdx === 0}>Anterior</button>
           <button className="btn" onClick={() => setActiveTeamIdx(Math.min(teams.length - 1, activeTeamIdx + 1))} disabled={activeTeamIdx >= teams.length - 1 || !currentPick}>Siguiente</button>
@@ -108,18 +108,18 @@ const AvatarSelector = ({ teams = [], onComplete, onBack }) => {
       </div>
 
       {Object.keys(selections).length > 0 && (
-          <div className="ge-9be4f6" >
+          <div className="avatarselector-13" >
               {teams.map(t => {
                   const sel = selections[t];
                   if (!sel) return null;
                   const isEmoji = isEmojiAvatar(sel);
                   return (
-                      <div key={t} className="pill ge-c19655" >
-                          <span className="ge-2315e9" >{t}:</span>
+                      <div key={t} className="pill avatarselector-14" >
+                          <span className="compartido-2" >{t}:</span>
                           {isEmoji ? (
-                              <span className="ge-1d3b30" >{sel}</span>
+                              <span className="avatarselector-15" >{sel}</span>
                           ) : (
-                              <img src={sel} width="20" height="20" className="ge-94947b"  alt="Avatar" />
+                              <img src={sel} width="20" height="20" className="avatarselector-16"  alt="Avatar" />
                           )}
                       </div>
                   );

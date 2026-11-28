@@ -164,20 +164,20 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
   return (
     <div className="grid">
       {/* Left: active question */}
-      <div className="card card-main ge-ad67f1" >
+      <div className="card card-main compartido-3" >
         <h2>Trivia relámpago</h2>
-        <p className="muted ge-329a9c" >Desafío de preguntas rápidas con temporizador para dinamizar la participación individual.</p>
+        <p className="muted compartido-6" >Desafío de preguntas rápidas con temporizador para dinamizar la participación individual.</p>
 
         {/* Score bar */}
-        <div className="row ge-c0291f" >
-          <span className="pill ge-f1aa24" >
+        <div className="row trivia-1" >
+          <span className="pill trivia-2" >
             ✓ {score.correct}
           </span>
-          <span className="pill ge-2d45e9" >
+          <span className="pill trivia-3" >
             ✗ {score.wrong}
           </span>
           {total > 0 && (
-            <span className="muted ge-94b74b" >
+            <span className="muted compartido-18" >
               {Math.round((score.correct / total) * 100)}% correctas
             </span>
           )}
@@ -185,7 +185,7 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
 
         {/* Timer bar */}
         {timeLeft != null && (
-          <div className="ge-329a9c" >
+          <div className="compartido-6" >
             <div className="health-container tier-${timerPct > 50 ? 'hi' : timerPct > 25 ? 'mid' : 'lo'}">
               <div className={`health-bar w-${Math.round(timerPct)}`} />
               <div className={`health-text ${timerPct < 30 ? 'ink' : 'paper'}`}>
@@ -196,12 +196,12 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
         )}
 
         {/* Question display */}
-        <div className="ge-fed325" >
+        <div className="trivia-4" >
           {currentQ ? (
             <>
               {student && (
                 <div
-                  className="pill ge-e6eb1b"
+                  className="pill trivia-5"
                   
                 >
                   👤 {student}
@@ -214,17 +214,17 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
 
               {showAnswer ? (
                 <div
-                  className="smallout correct ge-a3345e"
+                  className="smallout correct trivia-6"
                   
                 >
                   ✅ {currentQ.a}
                 </div>
               ) : active ? (
-                <div className="row ge-541ffc" >
-                  <button className="btn good ge-bbc88c" onClick={handleCorrect} >
+                <div className="row compartido-7" >
+                  <button className="btn good compartido-8" onClick={handleCorrect} >
                     ✓ Correcto
                   </button>
-                  <button className="btn danger ge-bbc88c" onClick={handleWrong} >
+                  <button className="btn danger compartido-8" onClick={handleWrong} >
                     ✗ Incorrecto
                   </button>
                   <button className="btn" onClick={() => { setShowAnswer(true); stopTimer(); setActive(false); }}>
@@ -232,11 +232,11 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
                   </button>
                 </div>
               ) : (
-                <div className="row ge-541ffc" >
-                  <button className="btn good ge-d2dc0a" onClick={handleCorrect} >
+                <div className="row compartido-7" >
+                  <button className="btn good compartido-11" onClick={handleCorrect} >
                     ✓ Correcto
                   </button>
-                  <button className="btn danger ge-d2dc0a" onClick={handleWrong} >
+                  <button className="btn danger compartido-11" onClick={handleWrong} >
                     ✗ Incorrecto
                   </button>
                 </div>
@@ -244,7 +244,7 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
             </>
           ) : (
             <div
-              className="smallout ge-cbebdf"
+              className="smallout trivia-7"
               
             >
               Pulsa "Nueva pregunta" para comenzar
@@ -254,9 +254,9 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
 
         <div className="divider" />
 
-        <div className="row ge-541ffc" >
+        <div className="row compartido-7" >
           <button
-            className="btn primary ge-bbc88c"
+            className="btn primary compartido-8"
             onClick={pickQuestion}
             
           >
@@ -266,8 +266,8 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
         </div>
 
         {/* Timer setting */}
-        <div className="row ge-61c6c3" >
-          <span className="muted ge-94b74b" >Tiempo:</span>
+        <div className="row trivia-8" >
+          <span className="muted compartido-18" >Tiempo:</span>
           {[15, 30, 45, 60].map(s => (
             <button
               key={s}
@@ -283,15 +283,15 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
       {/* Right: question bank editor */}
       <div className="card card-quiet">
         <h2>Banco de preguntas ({questions.length})</h2>
-        <p className="muted ge-329a9c" >Gestiona el contenido del juego editando la lista de preguntas y respuestas.</p>
-        <div className="smallout ge-bb49f5" >
-          Formato: <code className="ge-3c6cda" >pregunta|respuesta</code> (una por línea)
+        <p className="muted compartido-6" >Gestiona el contenido del juego editando la lista de preguntas y respuestas.</p>
+        <div className="smallout compartido-20" >
+          Formato: <code className="compartido-9" >pregunta|respuesta</code> (una por línea)
         </div>
         <textarea
           aria-label="Banco de preguntas"
           value={inputQA}
           onChange={handleQAChange}
-          rows={14} className="ge-cbafc2" 
+          rows={14} className="trivia-9" 
           placeholder="¿Cuál es el hueso más largo?|Fémur&#10;¿Cuántos pares craneales hay?|12"
         />
 
@@ -302,14 +302,14 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
             <div
               role="region"
               aria-label="Vista previa de preguntas"
-              tabIndex={0} className="ge-9a5a56" 
+              tabIndex={0} className="trivia-10" 
             >
               {questions.map((q, i) => (
-                <div key={i} className="smallout ge-6e43e7" >
-                  <span className="ge-7a906b" >{i + 1}.</span>
+                <div key={i} className="smallout trivia-11" >
+                  <span className="trivia-12" >{i + 1}.</span>
                   <div>
-                    <div className="ge-c7a763" >{q.q}</div>
-                    <div className="ge-c03624" >→ {q.a}</div>
+                    <div className="trivia-13" >{q.q}</div>
+                    <div className="trivia-14" >→ {q.a}</div>
                   </div>
                 </div>
               ))}

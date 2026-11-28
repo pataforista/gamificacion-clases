@@ -137,7 +137,7 @@ const Mecanicas = ({ pickerItems = [] }) => {
           Herramienta privada: no se proyecta nada. Sortea, lee la consigna en voz alta y da el tiempo.
         </p>
 
-        <div className="seg ge-bb49f5" role="group" aria-label="Nivel" >
+        <div className="seg compartido-20" role="group" aria-label="Nivel" >
           {Object.entries(NIVELES).map(([id, label]) => (
             <button
               key={id}
@@ -150,7 +150,7 @@ const Mecanicas = ({ pickerItems = [] }) => {
           ))}
         </div>
 
-        <button type="button" className="btn primary ge-9a4425"  onClick={sortear}>
+        <button type="button" className="btn primary mecanicas-1"  onClick={sortear}>
           {actual ? 'Otra mecánica' : 'Sortear mecánica'}
         </button>
 
@@ -199,7 +199,7 @@ const Mecanicas = ({ pickerItems = [] }) => {
       <div className="card">
         <details>
           <summary><strong>Configuración</strong></summary>
-          <div className="mec-config ge-d93e55" >
+          <div className="mec-config compartido-10" >
             <label>
               <input
                 type="checkbox"
@@ -222,7 +222,7 @@ const Mecanicas = ({ pickerItems = [] }) => {
                 {m[cfg.nivel].nombre}
               </label>
             ))}
-            <p className="muted ge-d93e55" >
+            <p className="muted compartido-10" >
               {activas.length} mecánica(s) en el sorteo. No se repiten hasta agotar todas.
             </p>
           </div>
@@ -232,20 +232,20 @@ const Mecanicas = ({ pickerItems = [] }) => {
 
         <details>
           <summary><strong>Registro de la sesión ({registro.length})</strong></summary>
-          <div className="ge-d93e55" >
+          <div className="compartido-10" >
             {registro.length === 0
               ? <p className="muted">Todavía no hay mecánicas registradas.</p>
               : (
                 <>
-                  <div className="ge-a21e0f" >
+                  <div className="compartido-21" >
                     {registro.map((r, i) => (
-                      <div key={i} className="smallout ge-4b422e" >
+                      <div key={i} className="smallout mecanicas-2" >
                         <span>{r.mecanica}{r.alumno ? ` · ${r.alumno}` : ''}</span>
                         <span className="muted">{r.resultado} · {r.hora}</span>
                       </div>
                     ))}
                   </div>
-                  <div className="row ge-d93e55" >
+                  <div className="row compartido-10" >
                     <button type="button" className="btn" onClick={exportarCSV}>Exportar CSV</button>
                     <button type="button" className="btn" onClick={() => setRegistro([])}>Vaciar</button>
                   </div>

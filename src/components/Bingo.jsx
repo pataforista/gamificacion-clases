@@ -79,17 +79,17 @@ const Bingo = () => {
   return (
     <div className="grid">
       {/* Left: caller panel */}
-      <div ref={fsRef} className="card card-main fs-card ge-ad67f1" >
-        <div className="row ge-7e5ee0" >
-          <h2 className="ge-1c244e" >Bingo — Cantador</h2>
+      <div ref={fsRef} className="card card-main fs-card compartido-3" >
+        <div className="row compartido-4" >
+          <h2 className="compartido-5" >Bingo — Cantador</h2>
           <button className="btn btn-sm" onClick={toggleFullscreen}>
             {isFullscreen ? <><Minimize2 size={16} aria-hidden /> Salir</> : <><Maximize2 size={16} aria-hidden /> Proyector</>}
           </button>
         </div>
-        <p className="muted ge-329a9c" >Genera números al azar sin repeticiones para dinámicas de bingo en clase.</p>
+        <p className="muted compartido-6" >Genera números al azar sin repeticiones para dinámicas de bingo en clase.</p>
 
-        <div className="row ge-329a9c" >
-          <span className="ge-29a5da" >Rango:</span>
+        <div className="row compartido-6" >
+          <span className="bingo-1" >Rango:</span>
           {RANGES.map(r => (
             <button
               key={r}
@@ -103,7 +103,7 @@ const Bingo = () => {
 
         <div className="divider" />
 
-        <div className="ge-dcfb33" 
+        <div className="bingo-2" 
         >
           <AnimatePresence mode="wait">
             <motion.div
@@ -128,9 +128,9 @@ const Bingo = () => {
 
         <div className="divider" />
 
-        <div className="row ge-541ffc" >
+        <div className="row compartido-7" >
           <button
-            className="btn primary ge-bbc88c"
+            className="btn primary compartido-8"
             onClick={draw}
             disabled={rolling || done}
             
@@ -143,15 +143,15 @@ const Bingo = () => {
         </div>
 
         <div
-          className="smallout ge-ec8d81"
+          className="smallout bingo-3"
           
         >
           {called.length} de {maxNum} números sacados &nbsp;·&nbsp;
-          <span className="ge-3c6cda" >{remaining.length} restantes</span>
+          <span className="compartido-9" >{remaining.length} restantes</span>
         </div>
 
         {/* Progress bar */}
-        <div className="health-container ge-d93e55" >
+        <div className="health-container compartido-10" >
           <div
             className={`health-bar pct-${Math.round((called.length / maxNum) * 100)}`}
           />
@@ -164,7 +164,7 @@ const Bingo = () => {
       {/* Right: number grid */}
       <div className="card">
         <h2>Números cantados</h2>
-        <div className="ge-5086d1" 
+        <div className="bingo-4" 
         >
           {Array.from({ length: maxNum }, (_, i) => i + 1).map(n => {
             const isCalled = called.includes(n);
@@ -183,7 +183,7 @@ const Bingo = () => {
         {calledSorted.length > 0 && (
           <>
             <div className="divider" />
-            <div className="smallout ge-3d3ab4" >
+            <div className="smallout bingo-5" >
               <span className="muted">Orden de salida: </span>
               {called.join(' · ')}
             </div>

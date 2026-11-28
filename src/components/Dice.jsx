@@ -209,9 +209,9 @@ const Dice = () => {
         <div className="grid">
             <div className={`card theme-${theme}`}>
                 <h2>Mesa de dados</h2>
-                <p className="muted ge-329a9c" >Lanza dados virtuales con física divertida para decidir puntos o eventos.</p>
+                <p className="muted compartido-6" >Lanza dados virtuales con física divertida para decidir puntos o eventos.</p>
                 <div className="dice-tray-container">
-                    <div className="dice-tray ge-262d46" >
+                    <div className="dice-tray dice-1" >
                         <AnimatePresence mode="popLayout">
                             {individualRolls.length > 0 ? (
                                 individualRolls.map((val, i) => (
@@ -220,7 +220,7 @@ const Dice = () => {
                                         initial={{ scale: 0, opacity: 0, rotate: -180, x: RNG.int(-50, 50), y: RNG.int(-50, 50) }}
                                         animate={{ scale: 1, opacity: 1, rotate: RNG.int(-15, 15), x: 0, y: 0 }}
                                         exit={{ scale: 0, opacity: 0 }}
-                                        transition={{ type: "spring", stiffness: 300, damping: 20, delay: i * 0.1 }} className="ge-133c42" 
+                                        transition={{ type: "spring", stiffness: 300, damping: 20, delay: i * 0.1 }} className="dice-2" 
                                     >
                                         <PolyhedralDice
                                             value={val}
@@ -290,7 +290,7 @@ const Dice = () => {
                             <option value="kl1">Desventaja (Peor)</option>
                         </select>
                     </div>
-                    <div className="ge-d2dc0a" >
+                    <div className="compartido-11" >
                         <label>Estilo del dado</label><br />
                         <select aria-label="Estilo del dado" value={theme} onChange={e => setTheme(e.target.value)}>
                             <option value="medical">Médico</option>
@@ -300,44 +300,44 @@ const Dice = () => {
                     </div>
                 </div>
 
-                <div className="row ge-a3161d" >
+                <div className="row dice-3" >
                     <input
                         type="text"
                         aria-label="Fórmula de dados"
                         placeholder="Fórmula (ej: 2d20kh1 + 5)"
                         value={formula}
                         onChange={e => setFormula(e.target.value)}
-                        onKeyDown={e => { if (e.key === 'Enter') rollFormula(); }} className="ge-d2dc0a" 
+                        onKeyDown={e => { if (e.key === 'Enter') rollFormula(); }} className="compartido-11" 
                     />
                     <button className="btn good" onClick={rollFormula} disabled={isRolling}>Fórmula</button>
                 </div>
 
-                <div className="row ge-a3161d" >
+                <div className="row dice-3" >
                     <button className="btn primary good" onClick={roll} disabled={isRolling}>Tirar</button>
                     <button className="btn" onClick={() => { setDiceType("10"); setDiceCount(2); setDiceMod(0); setRollMode("normal"); }}>Dificultad (2d10)</button>
                     <button className="btn" onClick={() => { updateState({ rollHistory: [] }); setResult(null); setIndividualRolls([]); }}>Limpiar todo</button>
                 </div>
             </div>
 
-            <div className="card ge-ad67f1" >
+            <div className="card compartido-3" >
                 <h2>Récords y registro</h2>
-                <p className="muted ge-329a9c" >Sigue el historial de tus lanzamientos y fórmulas recientes.</p>
+                <p className="muted compartido-6" >Sigue el historial de tus lanzamientos y fórmulas recientes.</p>
                 <motion.div 
                     key={result}
                     initial={{ scale: 0.5, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
-                    className="out ge-2e1f81" 
+                    className="out dice-4" 
                     
                 >
                     {result ?? "—"}
                 </motion.div>
-                <div className="smallout ge-57e800" >{detail || "Esperando tirada..."}</div>
+                <div className="smallout compartido-12" >{detail || "Esperando tirada..."}</div>
 
                 <div className="history-list">
                     {(state.rollHistory || []).map((h) => (
-                        <div key={h.id} className="history-item ge-bf55c7" >
+                        <div key={h.id} className="history-item dice-5" >
                             <span className="mono">{h.formula}</span>
-                            <span className="ge-c54a4d" >{h.total}</span>
+                            <span className="dice-6" >{h.total}</span>
                             <span className="muted">{h.time}</span>
                         </div>
                     ))}

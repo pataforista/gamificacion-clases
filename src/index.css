@@ -2900,51 +2900,51 @@ select.pill,
 .exam-head > div { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-019b32 { position: relative; }
-.ge-01e4da { margin-top: 0.6rem; }
-.ge-04cc6e { text-align: center; padding: 1rem; }
-.ge-09a651 { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ge-09e0a8 { justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-.ge-1565c2 { display: flex; gap: 8px; align-items: center; }
-.ge-19892b { font-size: 0.8rem; color: #ffeb3b; font-weight: bold; margin-top: 5px; }
-.ge-199b58 { font-size: 0.75rem; }
-.ge-22f146 { margin: 6px 0; }
-.ge-2315e9 { font-weight: 900; }
-.ge-265908 { cursor: pointer; }
-.ge-29ddfe { margin-bottom: 0.5rem; }
-.ge-2dfdc7 { font-weight: bold; }
-.ge-329a9c { margin-bottom: 1rem; }
-.ge-34cba5 { padding: 6px; margin-top: 4px; }
-.ge-35470c { font-size: 1.5rem; }
-.ge-419152 { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.ge-43ee0b { font-size: 0.85rem; font-weight: bold; }
-.ge-53a129 { margin-top: 2rem; }
-.ge-598951 { display: flex; align-items: center; gap: 8px; }
-.ge-60496a { display: flex; flex-direction: column; gap: 8px; }
-.ge-626e5f { padding: 2px 8px; font-size: 0.8rem; }
-.ge-94b74b { font-size: 0.8rem; }
-.ge-9a1ce7 { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.8rem; }
-.ge-9c7663 { display: none; }
-.ge-9e8b94 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.ge-9ea235 { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
-.ge-9f45f8 { display: flex; align-items: center; }
-.ge-a886ac { justify-content: space-between; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 8px; }
-.ge-b29cf5 { display: flex; gap: 6px; }
-.ge-b6af11 { flex: 1; min-width: 140px; }
-.ge-b865db { align-self: flex-start; margin-top: 5px; padding: 4px 10px; font-size: 0.8rem; }
-.ge-bccd11 { margin-top: 8px; }
-.ge-be70d9 { width: 100%; }
-.ge-cd4a6b { margin: 15px 0; }
-.ge-d827ee { justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 2rem; }
-.ge-e01f53 { display: flex; flex-direction: column; gap: 1.2rem; max-height: 60vh; overflow-y: auto; padding-right: 5px; }
-.ge-e3b3d7 { font-size: 1.2rem; font-weight: 900; }
-.ge-e64412 { display: inline-block; margin-top: 5px; }
-.ge-e9d3fa { flex: 1; text-align: left; }
-.ge-eeacc6 { display: flex; flex-direction: column; gap: 0.5rem; }
-.ge-f6779d { display: flex; gap: 10px; align-items: center; }
-.ge-f9038f { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 1rem; }
-.ge-fbd141 { font-weight: bold; display: block; margin-bottom: 8px; }
-.ge-fef8e6 { margin: 15px 0; flex-wrap: wrap; gap: 10px; }
+.groupexam-2 { position: relative; }
+.groupexam-16 { margin-top: 0.6rem; }
+.groupexam-62 { text-align: center; padding: 1rem; }
+.compartido-16 { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.groupexam-18 { justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.groupexam-40 { display: flex; gap: 8px; align-items: center; }
+.groupexam-56 { font-size: 0.8rem; color: #ffeb3b; font-weight: bold; margin-top: 5px; }
+.compartido-17 { font-size: 0.75rem; }
+.groupexam-5 { margin: 6px 0; }
+.compartido-2 { font-weight: 900; }
+.compartido-15 { cursor: pointer; }
+.groupexam-8 { margin-bottom: 0.5rem; }
+.groupexam-61 { font-weight: bold; }
+.compartido-6 { margin-bottom: 1rem; }
+.groupexam-7 { padding: 6px; margin-top: 4px; }
+.groupexam-67 { font-size: 1.5rem; }
+.groupexam-19 { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.groupexam-28 { font-size: 0.85rem; font-weight: bold; }
+.groupexam-64 { margin-top: 2rem; }
+.groupexam-6 { display: flex; align-items: center; gap: 8px; }
+.compartido-19 { display: flex; flex-direction: column; gap: 8px; }
+.groupexam-26 { padding: 2px 8px; font-size: 0.8rem; }
+.compartido-18 { font-size: 0.8rem; }
+.groupexam-27 { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.8rem; }
+.compartido-14 { display: none; }
+.groupexam-30 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.groupexam-10 { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+.groupexam-65 { display: flex; align-items: center; }
+.groupexam-23 { justify-content: space-between; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 8px; }
+.groupexam-25 { display: flex; gap: 6px; }
+.groupexam-12 { flex: 1; min-width: 140px; }
+.groupexam-36 { align-self: flex-start; margin-top: 5px; padding: 4px 10px; font-size: 0.8rem; }
+.groupexam-15 { margin-top: 8px; }
+.compartido-13 { width: 100%; }
+.groupexam-51 { margin: 15px 0; }
+.groupexam-69 { justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 2rem; }
+.groupexam-21 { display: flex; flex-direction: column; gap: 1.2rem; max-height: 60vh; overflow-y: auto; padding-right: 5px; }
+.groupexam-66 { font-size: 1.2rem; font-weight: 900; }
+.groupexam-68 { display: inline-block; margin-top: 5px; }
+.groupexam-57 { flex: 1; text-align: left; }
+.groupexam-37 { display: flex; flex-direction: column; gap: 0.5rem; }
+.groupexam-1 { display: flex; gap: 10px; align-items: center; }
+.groupexam-17 { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 1rem; }
+.groupexam-52 { font-weight: bold; display: block; margin-bottom: 8px; }
+.groupexam-9 { margin: 15px 0; flex-wrap: wrap; gap: 10px; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -2956,28 +2956,28 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-1be9da { max-width: 600px; margin: 0 auto; text-align: center; }
-.ge-1d3b30 { font-size: 1.2rem; line-height: 1; }
-.ge-2315e9 { font-weight: 900; }
-.ge-3607c3 { display: flex; justify-content: space-between; align-items: center; }
-.ge-7bdfe8 { max-width: 600px; margin: 0 auto; }
-.ge-830d01 { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.ge-90e7f3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
-.ge-96884b { opacity: 0.7; }
-.ge-9be4f6 { margin-top: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.ge-c69fb0 { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin-bottom: 0.75rem; }
-.ge-dedc98 { margin-top: 0.8rem; }
-.ge-fb4bfd { text-align: center; margin-bottom: 1.5rem; }
+.avatarselector-1 { max-width: 600px; margin: 0 auto; text-align: center; }
+.avatarselector-15 { font-size: 1.2rem; line-height: 1; }
+.compartido-2 { font-weight: 900; }
+.compartido-1 { display: flex; justify-content: space-between; align-items: center; }
+.avatarselector-2 { max-width: 600px; margin: 0 auto; }
+.avatarselector-12 { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.avatarselector-5 { font-size: 1rem; font-weight: 700; margin-bottom: 0.5rem; }
+.avatarselector-9 { opacity: 0.7; }
+.avatarselector-13 { margin-top: 1.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.avatarselector-8 { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; margin-bottom: 0.75rem; }
+.avatarselector-7 { margin-top: 0.8rem; }
+.avatarselector-4 { text-align: center; margin-bottom: 1.5rem; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-1c244e { margin: 0; }
-.ge-329a9c { margin-bottom: 1rem; }
-.ge-3d3ab4 { line-height: 1.8; }
-.ge-541ffc { justify-content: center; }
-.ge-7e5ee0 { justify-content: space-between; align-items: center; }
-.ge-d93e55 { margin-top: 0.75rem; }
-.ge-dcfb33 { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 160px; }
-.ge-ec8d81 { margin-top: 1rem; text-align: center; }
+.compartido-5 { margin: 0; }
+.compartido-6 { margin-bottom: 1rem; }
+.bingo-5 { line-height: 1.8; }
+.compartido-7 { justify-content: center; }
+.compartido-4 { justify-content: space-between; align-items: center; }
+.compartido-10 { margin-top: 0.75rem; }
+.bingo-2 { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 160px; }
+.bingo-3 { margin-top: 1rem; text-align: center; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -2988,81 +2988,81 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-262d46 { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; min-height: 180px; padding: 30px; align-items: center; }
-.ge-329a9c { margin-bottom: 1rem; }
-.ge-57e800 { margin-bottom: 20px; }
-.ge-a3161d { margin-top: 15px; }
-.ge-ad67f1 { display: flex; flex-direction: column; }
-.ge-d2dc0a { flex: 1; }
+.dice-1 { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; min-height: 180px; padding: 30px; align-items: center; }
+.compartido-6 { margin-bottom: 1rem; }
+.compartido-12 { margin-bottom: 20px; }
+.dice-3 { margin-top: 15px; }
+.compartido-3 { display: flex; flex-direction: column; }
+.compartido-11 { flex: 1; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-1c244e { margin: 0; }
-.ge-20d708 { display: flex; align-items: center; justify-content: space-between; }
-.ge-329a9c { margin-bottom: 1rem; }
-.ge-383290 { font-weight: 600; display: inline-flex; align-items: center; gap: 0.4rem; }
-.ge-57e800 { margin-bottom: 20px; }
-.ge-7e5ee0 { justify-content: space-between; align-items: center; }
+.compartido-5 { margin: 0; }
+.flowcontrol-2 { display: flex; align-items: center; justify-content: space-between; }
+.compartido-6 { margin-bottom: 1rem; }
+.flowcontrol-3 { font-weight: 600; display: inline-flex; align-items: center; gap: 0.4rem; }
+.compartido-12 { margin-bottom: 20px; }
+.compartido-4 { justify-content: space-between; align-items: center; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-329a9c { margin-bottom: 1rem; }
+.compartido-6 { margin-bottom: 1rem; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-640e73 { width: 100%; padding: 1rem; }
-.ge-7023da { text-align: center; }
+.liveclass-4 { width: 100%; padding: 1rem; }
+.liveclass-1 { text-align: center; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-9a4425 { width: 100%; min-height: 3rem; }
-.ge-a21e0f { display: flex; flex-direction: column; gap: 0.4rem; }
-.ge-bb49f5 { margin-bottom: 0.75rem; }
-.ge-d93e55 { margin-top: 0.75rem; }
+.mecanicas-1 { width: 100%; min-height: 3rem; }
+.compartido-21 { display: flex; flex-direction: column; gap: 0.4rem; }
+.compartido-20 { margin-bottom: 0.75rem; }
+.compartido-10 { margin-top: 0.75rem; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-09a651 { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ge-137d30 { margin: 0.5rem 0 1rem; }
-.ge-14d95c { flex: 1; overflow: hidden; }
-.ge-199b58 { font-size: 0.75rem; }
-.ge-1c244e { margin: 0; }
-.ge-329a9c { margin-bottom: 1rem; }
-.ge-493b1c { grid-column: 1 / -1; }
-.ge-4a0bf3 { display: flex; flex-direction: column; height: 400px; }
-.ge-6036d8 { min-height: 80px; display: flex; align-items: center; justify-content: center; }
-.ge-60496a { display: flex; flex-direction: column; gap: 8px; }
-.ge-694287 { flex: 1; min-width: 0; }
-.ge-7e5ee0 { justify-content: space-between; align-items: center; }
-.ge-c5f535 { gap: 8px; }
+.compartido-16 { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.picker-10 { margin: 0.5rem 0 1rem; }
+.picker-8 { flex: 1; overflow: hidden; }
+.compartido-17 { font-size: 0.75rem; }
+.compartido-5 { margin: 0; }
+.compartido-6 { margin-bottom: 1rem; }
+.picker-9 { grid-column: 1 / -1; }
+.picker-7 { display: flex; flex-direction: column; height: 400px; }
+.picker-2 { min-height: 80px; display: flex; align-items: center; justify-content: center; }
+.compartido-19 { display: flex; flex-direction: column; gap: 8px; }
+.picker-6 { flex: 1; min-width: 0; }
+.compartido-4 { justify-content: space-between; align-items: center; }
+.picker-4 { gap: 8px; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-0c8bc5 { background: transparent; }
-.ge-265908 { cursor: pointer; }
-.ge-329a9c { margin-bottom: 1rem; }
-.ge-3607c3 { display: flex; justify-content: space-between; align-items: center; }
-.ge-59224e { margin-top: 1rem; text-align: center; font-size: 0.85rem; }
-.ge-6c2634 { font-size: 0.8rem; font-weight: 600; }
-.ge-7e5ee0 { justify-content: space-between; align-items: center; }
-.ge-a18642 { flex-wrap: wrap; }
+.rpgdash-6 { background: transparent; }
+.compartido-15 { cursor: pointer; }
+.compartido-6 { margin-bottom: 1rem; }
+.compartido-1 { display: flex; justify-content: space-between; align-items: center; }
+.rpgdash-4 { margin-top: 1rem; text-align: center; font-size: 0.85rem; }
+.rpgdash-3 { font-size: 0.8rem; font-weight: 600; }
+.compartido-4 { justify-content: space-between; align-items: center; }
+.rpgdash-5 { flex-wrap: wrap; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-1c244e { margin: 0; }
-.ge-329a9c { margin-bottom: 1rem; }
-.ge-4880b9 { width: 100%; margin: 1rem 0; }
-.ge-5a6eb7 { font-size: 1rem; font-weight: 900; text-transform: uppercase; }
-.ge-7e5ee0 { justify-content: space-between; align-items: center; }
-.ge-8b01c5 { font-size: 2.5rem; font-weight: 900; margin: 10px 0; }
-.ge-a21e0f { display: flex; flex-direction: column; gap: 0.4rem; }
-.ge-a7f831 { width: 100%; justify-content: space-between; align-items: center; }
-.ge-a82761 { justify-content: center; width: 100%; }
+.compartido-5 { margin: 0; }
+.compartido-6 { margin-bottom: 1rem; }
+.ruleta-3 { width: 100%; margin: 1rem 0; }
+.ruleta-5 { font-size: 1rem; font-weight: 900; text-transform: uppercase; }
+.compartido-4 { justify-content: space-between; align-items: center; }
+.ruleta-6 { font-size: 2.5rem; font-weight: 900; margin: 10px 0; }
+.compartido-21 { display: flex; flex-direction: column; gap: 0.4rem; }
+.ruleta-2 { width: 100%; justify-content: space-between; align-items: center; }
+.ruleta-4 { justify-content: center; width: 100%; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-03278b { list-style: none; margin-top: 15px; }
+.teams-5 { list-style: none; margin-top: 15px; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -3071,40 +3071,40 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-329a9c { margin-bottom: 1rem; }
-.ge-541ffc { justify-content: center; }
-.ge-61c6c3 { margin-top: 0.75rem; align-items: center; }
-.ge-94b74b { font-size: 0.8rem; }
-.ge-a3345e { font-size: 1.1rem; text-align: center; padding: 1rem; }
-.ge-ad67f1 { display: flex; flex-direction: column; }
-.ge-bb49f5 { margin-bottom: 0.75rem; }
-.ge-c0291f { margin-bottom: 1rem; gap: 0.5rem; }
-.ge-cbebdf { text-align: center; padding: 2rem; font-size: 1rem; }
-.ge-fed325 { flex: 1; display: flex; flex-direction: column; gap: 1rem; }
+.compartido-6 { margin-bottom: 1rem; }
+.compartido-7 { justify-content: center; }
+.trivia-8 { margin-top: 0.75rem; align-items: center; }
+.compartido-18 { font-size: 0.8rem; }
+.trivia-6 { font-size: 1.1rem; text-align: center; padding: 1rem; }
+.compartido-3 { display: flex; flex-direction: column; }
+.compartido-20 { margin-bottom: 0.75rem; }
+.trivia-1 { margin-bottom: 1rem; gap: 0.5rem; }
+.trivia-7 { text-align: center; padding: 2rem; font-size: 1rem; }
+.trivia-4 { flex: 1; display: flex; flex-direction: column; gap: 1rem; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-eecc41 { text-align: center; padding: 2rem; }
+.app-1 { text-align: center; padding: 2rem; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-964a77 { margin-bottom: 1rem; cursor: pointer; }
+.animatedlist-1 { margin-bottom: 1rem; cursor: pointer; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-be70d9 { width: 100%; }
+.compartido-13 { width: 100%; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-231c1e { width: 100%; height: 100%; object-fit: contain; }
-.ge-94947b { border-radius: 50%; object-fit: cover; }
-.ge-c19655 { font-size: 0.75rem; display: flex; align-items: center; gap: 8px; padding: 4px 10px; }
+.avatarselector-11 { width: 100%; height: 100%; object-fit: contain; }
+.avatarselector-16 { border-radius: 50%; object-fit: cover; }
+.avatarselector-14 { font-size: 0.75rem; display: flex; align-items: center; gap: 8px; padding: 4px 10px; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-ad67f1 { display: flex; flex-direction: column; }
-.ge-bbc88c { flex: 1; padding: 0.8rem; }
+.compartido-3 { display: flex; flex-direction: column; }
+.compartido-8 { flex: 1; padding: 0.8rem; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -3112,24 +3112,24 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-627f80 { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; pointer-events: none; }
+.dialog-1 { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; pointer-events: none; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-133c42 { margin: 10px; }
-.ge-2e1f81 { font-size: 5rem; margin-bottom: 10px; }
-.ge-d2dc0a { flex: 1; }
+.dice-2 { margin: 10px; }
+.dice-4 { font-size: 5rem; margin-bottom: 10px; }
+.compartido-11 { flex: 1; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-be70d9 { width: 100%; }
+.compartido-13 { width: 100%; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-080efb { min-width: 150px; }
-.ge-133d27 { display: flex; align-items: center; gap: 10px; }
-.ge-4ec0c4 { cursor: pointer; padding: 4px 10px; font-size: 0.8rem; }
-.ge-9c7663 { display: none; }
-.ge-be70d9 { width: 100%; }
-.ge-d2dc0a { flex: 1; }
-.ge-df4708 { cursor: pointer; width: 18px; height: 18px; }
+.groupexam-20 { min-width: 150px; }
+.groupexam-33 { display: flex; align-items: center; gap: 10px; }
+.groupexam-32 { cursor: pointer; padding: 4px 10px; font-size: 0.8rem; }
+.compartido-14 { display: none; }
+.compartido-13 { width: 100%; }
+.compartido-11 { flex: 1; }
+.groupexam-34 { cursor: pointer; width: 18px; height: 18px; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -3138,30 +3138,30 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-4b422e { display: flex; justify-content: space-between; gap: 0.5rem; }
+.mecanicas-2 { display: flex; justify-content: space-between; gap: 0.5rem; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-2f8df1 { font-size: 48px; font-weight: 900; }
-.ge-5a91f7 { width: 100%; margin-top: 10px; }
-.ge-d2dc0a { flex: 1; }
+.picker-3 { font-size: 48px; font-weight: 900; }
+.picker-1 { width: 100%; margin-top: 10px; }
+.compartido-11 { flex: 1; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-9c7663 { display: none; }
+.compartido-14 { display: none; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-38d71a { display: flex; justify-content: space-between; }
-.ge-bbf9e0 { width: 100%; margin-top: 0.5rem; }
-.ge-d2dc0a { flex: 1; }
-.ge-f5c308 { display: flex; flex-direction: column; align-items: center; position: relative; }
+.ruleta-9 { display: flex; justify-content: space-between; }
+.ruleta-8 { width: 100%; margin-top: 0.5rem; }
+.compartido-11 { flex: 1; }
+.ruleta-1 { display: flex; flex-direction: column; align-items: center; position: relative; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-29cf4a { width: 80px; margin-top: 5px; }
+.teams-2 { width: 80px; margin-top: 5px; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -3170,11 +3170,11 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-6e43e7 { display: flex; gap: 0.5rem; }
-.ge-9a5a56 { display: flex; flex-direction: column; gap: 0.4rem; max-height: 200px; overflow-y: auto; }
-.ge-bbc88c { flex: 1; padding: 0.8rem; }
-.ge-cbafc2 { width: 100%; font-family: monospace; font-size: 0.8rem; }
-.ge-d2dc0a { flex: 1; }
+.trivia-11 { display: flex; gap: 0.5rem; }
+.trivia-10 { display: flex; flex-direction: column; gap: 0.4rem; max-height: 200px; overflow-y: auto; }
+.compartido-8 { flex: 1; padding: 0.8rem; }
+.trivia-9 { width: 100%; font-family: monospace; font-size: 0.8rem; }
+.compartido-11 { flex: 1; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -3192,14 +3192,14 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-010ff0 { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 1rem; max-height: 340px; overflow-y: auto; padding: 1rem; border: 2px dashed var(--line); border-radius: 12px; background: rgba(255,255,255,0.05); }
-.ge-d8ee86 { text-align: center; color: var(--primary); }
-.ge-f7de82 { color: var(--primary); font-size: 1.5rem; }
+.avatarselector-10 { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 1rem; max-height: 340px; overflow-y: auto; padding: 1rem; border: 2px dashed var(--line); border-radius: 12px; background: rgba(255,255,255,0.05); }
+.avatarselector-3 { text-align: center; color: var(--primary); }
+.avatarselector-6 { color: var(--primary); font-size: 1.5rem; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-29a5da { color: var(--muted); font-size: 0.9rem; }
-.ge-3c6cda { color: var(--text); font-weight: 700; }
-.ge-5086d1 { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 0.4rem; max-height: 480px; overflow-y: auto; }
+.bingo-1 { color: var(--muted); font-size: 0.9rem; }
+.compartido-9 { color: var(--text); font-weight: 700; }
+.bingo-4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 0.4rem; max-height: 480px; overflow-y: auto; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -3210,52 +3210,52 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-bf55c7 { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid var(--line); font-size: 0.8rem; }
-.ge-c54a4d { font-weight: 800; color: var(--good); }
+.dice-5 { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid var(--line); font-size: 0.8rem; }
+.dice-6 { font-weight: 800; color: var(--good); }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-714387 { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 8px; }
-.ge-907747 { font-size: var(--fs-lg); }
+.flowcontrol-1 { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 8px; }
+.flowcontrol-4 { font-size: var(--fs-lg); }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-0a2dd6 { margin: 0; color: var(--primary); font-weight: 900; }
-.ge-1841d5 { padding: 4px 12px; font-size: 0.8rem; font-weight: 900; background: var(--bg-secondary); border-color: var(--primary); color: var(--primary); }
-.ge-2e0716 { width: 100%; font-size: clamp(1rem, 1.7vw, 1.2rem); padding: clamp(0.5rem, 1vh, 1rem); }
-.ge-411aac { margin: 0 0 0.5rem 0; color: var(--text); font-size: clamp(0.85rem, 1.4vw, 1rem); }
-.ge-4a2132 { max-height: 90px; max-width: 160px; border-radius: 8px; border: 2px solid var(--line); object-fit: cover; }
-.ge-5168a8 { margin-top: 6px; font-size: 0.65rem; text-align: center; color: var(--muted); }
-.ge-603e64 { margin: 0; text-transform: uppercase; letter-spacing: 2px; font-size: clamp(0.7rem, 1.1vw, 0.95rem); }
-.ge-6c7e7c { font-size: 1.5rem; font-weight: 900; color: var(--primary); margin-top: 5px; }
-.ge-77ed4b { font-size: 2.5rem; color: var(--primary); }
-.ge-7ab7ed { flex: 1; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
-.ge-7b5932 { text-align: left; background: var(--bg-secondary); border: 2px dashed var(--line); color: var(--text); padding: 1rem; border-radius: 12px; }
-.ge-7cf6c5 { margin: 0; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; font-weight: 900; }
-.ge-8027d0 { background: var(--error); color: white; text-align: center; padding: 10px; border: 3px solid var(--line); margin: 0; }
-.ge-8340ec { position: absolute; top: 100%; right: 0; margin-top: 10px; background: var(--bg); border: 3px solid var(--line); padding: 12px; border-radius: 16px; z-index: 1000; display: flex; flex-direction: column; gap: 6px; min-width: 230px; box-shadow: 0 15px 30px rgba(0,0,0,0.3); }
-.ge-86df2d { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg-secondary); border: 2px solid var(--line); border-radius: 12px; flex-wrap: wrap; }
-.ge-9bfb40 { font-size: 0.8rem; font-weight: bold; margin-bottom: 2px; color: var(--muted); }
-.ge-a20efe { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); resize: vertical; }
-.ge-ab242e { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
-.ge-adec04 { background: var(--bg-secondary); border: 2px solid var(--line); padding: 1rem; position: relative; margin-bottom: 0.5rem; }
-.ge-b1af45 { text-align: center; padding: clamp(0.6rem, 1.2vh, 1.5rem); margin-bottom: 0; background: var(--bg-secondary); border: 4px dashed var(--primary); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
-.ge-b248b8 { background: var(--bg); color: var(--text); border: 2px solid var(--line); width: 100%; font-size: clamp(1rem, 1.5vw, 1.3rem); padding: clamp(0.5rem, 1vh, 0.9rem); }
-.ge-b428a2 { font-size: 0.85rem; margin: 10px 0; color: var(--text); }
-.ge-c0e009 { margin: 0; font-size: clamp(0.75rem, 1.3vw, 0.9rem); }
-.ge-cbbb73 { color: var(--primary); }
-.ge-d8ed36 { background: var(--bg-secondary); border: 4px solid var(--primary); padding: 1rem; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
-.ge-da2fbf { background: var(--warn); color: #000; text-align: center; padding: clamp(0.4rem, 0.8vh, 1rem); margin-bottom: 0; border: 4px solid var(--line); box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
-.ge-eece28 { font-size: 0.9rem; background: rgba(0,0,0,0.2); padding: 4px; border-radius: 8px; margin-top: 5px; font-weight: bold; }
-.ge-ef9fa7 { font-size: clamp(1rem, 1.8vw, 1.2rem); font-weight: 900; }
-.ge-f8f062 { font-size: 12px; margin-top: 10px; color: var(--memphis-purple); background: rgba(0,0,0,0.05); padding: 10px; border-radius: 8px; }
+.groupexam-24 { margin: 0; color: var(--primary); font-weight: 900; }
+.groupexam-41 { padding: 4px 12px; font-size: 0.8rem; font-weight: 900; background: var(--bg-secondary); border-color: var(--primary); color: var(--primary); }
+.groupexam-47 { width: 100%; font-size: clamp(1rem, 1.7vw, 1.2rem); padding: clamp(0.5rem, 1vh, 1rem); }
+.groupexam-46 { margin: 0 0 0.5rem 0; color: var(--text); font-size: clamp(0.85rem, 1.4vw, 1rem); }
+.groupexam-31 { max-height: 90px; max-width: 160px; border-radius: 8px; border: 2px solid var(--line); object-fit: cover; }
+.groupexam-58 { margin-top: 6px; font-size: 0.65rem; text-align: center; color: var(--muted); }
+.groupexam-54 { margin: 0; text-transform: uppercase; letter-spacing: 2px; font-size: clamp(0.7rem, 1.1vw, 0.95rem); }
+.groupexam-53 { font-size: 1.5rem; font-weight: 900; color: var(--primary); margin-top: 5px; }
+.groupexam-63 { font-size: 2.5rem; color: var(--primary); }
+.groupexam-35 { flex: 1; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+.groupexam-13 { text-align: left; background: var(--bg-secondary); border: 2px dashed var(--line); color: var(--text); padding: 1rem; border-radius: 12px; }
+.groupexam-49 { margin: 0; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; font-weight: 900; }
+.groupexam-60 { background: var(--error); color: white; text-align: center; padding: 10px; border: 3px solid var(--line); margin: 0; }
+.groupexam-3 { position: absolute; top: 100%; right: 0; margin-top: 10px; background: var(--bg); border: 3px solid var(--line); padding: 12px; border-radius: 16px; z-index: 1000; display: flex; flex-direction: column; gap: 6px; min-width: 230px; box-shadow: 0 15px 30px rgba(0,0,0,0.3); }
+.groupexam-11 { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg-secondary); border: 2px solid var(--line); border-radius: 12px; flex-wrap: wrap; }
+.groupexam-4 { font-size: 0.8rem; font-weight: bold; margin-bottom: 2px; color: var(--muted); }
+.groupexam-38 { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); resize: vertical; }
+.groupexam-29 { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); }
+.groupexam-22 { background: var(--bg-secondary); border: 2px solid var(--line); padding: 1rem; position: relative; margin-bottom: 0.5rem; }
+.groupexam-45 { text-align: center; padding: clamp(0.6rem, 1.2vh, 1.5rem); margin-bottom: 0; background: var(--bg-secondary); border: 4px dashed var(--primary); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+.groupexam-59 { background: var(--bg); color: var(--text); border: 2px solid var(--line); width: 100%; font-size: clamp(1rem, 1.5vw, 1.3rem); padding: clamp(0.5rem, 1vh, 0.9rem); }
+.groupexam-50 { font-size: 0.85rem; margin: 10px 0; color: var(--text); }
+.groupexam-43 { margin: 0; font-size: clamp(0.75rem, 1.3vw, 0.9rem); }
+.groupexam-39 { color: var(--primary); }
+.groupexam-48 { background: var(--bg-secondary); border: 4px solid var(--primary); padding: 1rem; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+.groupexam-42 { background: var(--warn); color: #000; text-align: center; padding: clamp(0.4rem, 0.8vh, 1rem); margin-bottom: 0; border: 4px solid var(--line); box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+.groupexam-55 { font-size: 0.9rem; background: rgba(0,0,0,0.2); padding: 4px; border-radius: 8px; margin-top: 5px; font-weight: bold; }
+.groupexam-44 { font-size: clamp(1rem, 1.8vw, 1.2rem); font-weight: 900; }
+.groupexam-14 { font-size: 12px; margin-top: 10px; color: var(--memphis-purple); background: rgba(0,0,0,0.05); padding: 10px; border-radius: 8px; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-2cc321 { font-size: var(--fs-xl); min-height: 100px; display: flex; align-items: center; justify-content: center; flex-direction: column; }
-.ge-4ee3f3 { font-size: var(--fs-xl); min-height: 100px; display: flex; align-items: center; justify-content: center; }
-.ge-73ca01 { color: var(--error); }
-.ge-8a02d3 { font-size: var(--fs-base); color: var(--muted); }
+.liveclass-5 { font-size: var(--fs-xl); min-height: 100px; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+.liveclass-3 { font-size: var(--fs-xl); min-height: 100px; display: flex; align-items: center; justify-content: center; }
+.liveclass-2 { color: var(--error); }
+.liveclass-6 { font-size: var(--fs-base); color: var(--muted); }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -3264,23 +3264,23 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-9363df { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg-secondary); border: 2px solid var(--line); border-radius: 12px; }
+.picker-5 { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg-secondary); border: 2px solid var(--line); border-radius: 12px; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-172c90 { font-size: 1.4rem; font-weight: 900; color: var(--primary); letter-spacing: -0.02em; }
-.ge-30ae46 { background-color: var(--bg); border: 2px solid var(--line); padding: 2px 2rem 2px 10px; min-height: 36px; }
+.rpgdash-2 { font-size: 1.4rem; font-weight: 900; color: var(--primary); letter-spacing: -0.02em; }
+.rpgdash-1 { background-color: var(--bg); border: 2px solid var(--line); padding: 2px 2rem 2px 10px; min-height: 36px; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-7f656b { font-size: 0.85rem; color: var(--muted); }
+.ruleta-7 { font-size: 0.85rem; color: var(--muted); }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-2ab762 { color: var(--primary); font-weight: 800; }
-.ge-3b48ec { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
-.ge-4095a3 { font-size: 0.8rem; color: var(--muted); }
-.ge-fa3c87 { padding: 8px 12px; background: rgba(255,255,255,0.03); border-radius: 8px; margin-bottom: 6px; font-size: 0.9rem; border: 1px solid rgba(255,255,255,0.05); }
+.teams-4 { color: var(--primary); font-weight: 800; }
+.teams-3 { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+.teams-1 { font-size: 0.8rem; color: var(--muted); }
+.teams-6 { padding: 8px 12px; background: rgba(255,255,255,0.03); border-radius: 8px; margin-bottom: 6px; font-size: 0.9rem; border: 1px solid rgba(255,255,255,0.05); }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -3289,13 +3289,13 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.ge-2d45e9 { border-color: var(--primary); color: var(--text); background: transparent; font-weight: 700; }
-.ge-3c6cda { color: var(--text); font-weight: 700; }
-.ge-7a906b { color: var(--muted); min-width: 1.5rem; }
-.ge-c03624 { color: var(--good); font-size: 0.75rem; }
-.ge-c7a763 { color: var(--text); font-size: 0.8rem; }
-.ge-e6eb1b { display: inline-block; align-self: flex-start; border-color: var(--warn); color: var(--text); background: transparent; font-size: 0.9rem; padding: 0.3rem 0.8rem; font-weight: 700; }
-.ge-f1aa24 { border-color: var(--good); color: var(--text); background: transparent; font-weight: 700; }
+.trivia-3 { border-color: var(--primary); color: var(--text); background: transparent; font-weight: 700; }
+.compartido-9 { color: var(--text); font-weight: 700; }
+.trivia-12 { color: var(--muted); min-width: 1.5rem; }
+.trivia-14 { color: var(--good); font-size: 0.75rem; }
+.trivia-13 { color: var(--text); font-size: 0.8rem; }
+.trivia-5 { display: inline-block; align-self: flex-start; border-color: var(--warn); color: var(--text); background: transparent; font-size: 0.9rem; padding: 0.3rem 0.8rem; font-weight: 700; }
+.trivia-2 { border-color: var(--good); color: var(--text); background: transparent; font-weight: 700; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
