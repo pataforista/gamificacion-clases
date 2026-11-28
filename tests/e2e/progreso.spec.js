@@ -3,7 +3,7 @@ import { test, expect, openTab, pane } from './fixtures';
 
 test('XP, ascenso, energía e insignias (también con teclado)', async ({ page }) => {
   await openTab(page, 'Progreso RPG');
-  const xp50 = pane(page).getByRole('button', { name: '+50 XP (Gran Logro)' });
+  const xp50 = pane(page).getByRole('button', { name: '+50 XP (gran logro)' });
   await xp50.click();
   await xp50.click();
   await expect(page.getByText('¡SUBIDA DE NIVEL!')).toBeVisible();
@@ -21,7 +21,7 @@ test('XP, ascenso, energía e insignias (también con teclado)', async ({ page }
 
 test('exporta un respaldo y sobrevive a uno mal formado', async ({ page }, testInfo) => {
   await openTab(page, 'Progreso RPG');
-  await pane(page).getByRole('button', { name: '+50 XP (Gran Logro)' }).click();
+  await pane(page).getByRole('button', { name: '+50 XP (gran logro)' }).click();
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),

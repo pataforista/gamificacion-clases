@@ -111,7 +111,7 @@ const AvatarSelector = ({ teams = [], onComplete, onBack }) => {
             disabled={Object.keys(selections).length < teams.length}
             onClick={() => onComplete(selections)}
         >
-          ¡Comenzar Examen!
+          ¡Comenzar examen!
         </button>
       </div>
 

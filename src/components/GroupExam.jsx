@@ -450,7 +450,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                 setSetupPhase('avatar');
             } catch (err) {
                 audio.playSFX('incorrect');
-                await alert("Error de Archivo", err.message || "El archivo JSON no es válido o tiene un formato incorrecto.");
+                await alert("Error en el archivo", err.message || "El archivo JSON no es válido o tiene un formato incorrecto.");
             }
         };
         reader.readAsText(file);
@@ -549,7 +549,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             setSetupPhase('avatar');
         } catch (err) {
             audio.playSFX('incorrect');
-            await alert("Error en Examen", err.message || "Las preguntas no son válidas.");
+            await alert("Error en el examen", err.message || "Las preguntas no son válidas.");
         }
     };
 
@@ -569,7 +569,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             audio.playSFX('correct');
         } catch (err) {
             audio.playSFX('incorrect');
-            alert("Error al Exportar", err.message || "Las preguntas tienen errores y no se pueden exportar.");
+            alert("Error al exportar", err.message || "Las preguntas tienen errores y no se pueden exportar.");
         }
     };
 
@@ -664,7 +664,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     // ---- Gameplay ----
     const nextTurn = async (isLast = isLastQuestion) => {
         if (teams.length === 0) {
-            return await alert("Sin Equipos", "Ingresa nombres o equipos en la pestaña Sorteo para asignar turnos.");
+            return await alert("Sin equipos", "Ingresa nombres o equipos en la pestaña Sorteo para asignar turnos.");
         }
 
         setActiveJoker(null);
@@ -1021,7 +1021,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                         exit={{ opacity: 0, y: -10 }}
                                         style={{ position: 'absolute', top: '100%', right: 0, marginTop: '10px', background: 'var(--bg)', border: '3px solid var(--line)', padding: '12px', borderRadius: '16px', zIndex: 1000, display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '230px', boxShadow: '0 15px 30px rgba(0,0,0,0.3)' }}
                                     >
-                                        <div style={{ fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '2px', color: 'var(--muted)' }}>Elegir Pista:</div>
+                                        <div style={{ fontSize: '0.8rem', fontWeight: 'bold', marginBottom: '2px', color: 'var(--muted)' }}>Elegir pista:</div>
                                         {Object.entries(WAITING_TRACKS).map(([key, track]) => (
                                             <button key={key} style={{ padding: '8px', background: selectedTrack === key ? 'var(--primary)' : 'transparent', color: selectedTrack === key ? 'white' : 'var(--text)', border: 'none', borderRadius: '8px', cursor: 'pointer', textAlign: 'left', fontWeight: selectedTrack === key ? 'bold' : 'normal' }} onClick={() => { setSelectedTrack(key); audio.play(key); }}>
                                                 {track.name}
@@ -1052,7 +1052,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                         </div>
                         {setupPhase === 'game' && (
                             <button className="btn danger" onClick={async () => {
-                                if (await confirm('¿Cerrar Examen?', '¿Seguro que quieres cerrar el examen? Se perderá el progreso.')) {
+                                if (await confirm('¿Cerrar el examen?', '¿Seguro que quieres cerrar el examen? Se perderá el progreso.')) {
                                     setExam(null);
                                     setSetupPhase('upload');
                                 }
@@ -1073,8 +1073,13 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                 {/* ===================== UPLOAD PHASE ===================== */}
                 {setupPhase === 'upload' && (
                     <div>
-                        <p className="muted" style={{ marginBottom: '1rem' }}>Sube un archivo JSON para gamificar evaluaciones por equipos con música y efectos.</p>
-                        <p>Importa el JSON del examen o utiliza el editor visual para crearlo.</p>
+                        <p className="muted" style={{ marginBottom: '0.5rem' }}>
+                            Crea las preguntas con el editor o sube un archivo JSON. Juegan por equipos, con tablero, música y efectos.
+                        </p>
+                        <p className="exam-teams-line">
+                            Equipos: <strong>{liveTeams.length}</strong> — {liveTeams.slice(0, 6).join(', ')}{liveTeams.length > 6 ? '…' : ''}
+                            <span className="muted"> (se toman de la lista del Sorteo)</span>
+                        </p>
                         <div className="row" style={{ margin: '15px 0', flexWrap: 'wrap', gap: '10px' }}>
                             <input type="file" accept=".json" onChange={handleFileUpload} style={{ display: 'none' }} id="json-upload-input" />
                             <label htmlFor="json-upload-input" className="btn" style={{ cursor: 'pointer' }}>
@@ -1145,35 +1150,35 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                         <div className="divider"></div>
                         <h3>Ajustes del juego</h3>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginTop: '10px' }}>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                        <div className="settings-grid">
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.timer} onChange={e => setSettings({ ...settings, timer: e.target.checked })} />
                                 Temporizador ({settings.duration}s)
                             </label>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.rebote} onChange={e => setSettings({ ...settings, rebote: e.target.checked })} />
-                                Sistema de Rebote
+                                Rebote a otro equipo si fallan
                             </label>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.jokers} onChange={e => setSettings({ ...settings, jokers: e.target.checked })} />
-                                Comodines (50/50, Escudo, Congelar)
+                                Comodines (50/50, escudo, congelar)
                             </label>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.suspense} onChange={e => setSettings({ ...settings, suspense: e.target.checked })} />
-                                Suspenso (Redoble)
+                                Suspenso (redoble)
                             </label>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.quickMode} onChange={e => setSettings({ ...settings, quickMode: e.target.checked })} />
-                                Modo Rápido (Sin Tiempo)
+                                Modo rápido (sin tiempo)
                             </label>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.shuffleQuestions} onChange={e => setSettings({ ...settings, shuffleQuestions: e.target.checked })} />
-                                Barajar Preguntas
+                                Barajar preguntas
                             </label>
-                            <label className="row" style={{ cursor: 'pointer' }}>
+                            <label className="check-row">
                                 <input type="checkbox" checked={settings.shuffleOptions} onChange={e => setSettings({ ...settings, shuffleOptions: e.target.checked })} />
                                 <span>
-                                    Barajar Respuestas
+                                    Barajar respuestas
                                     <span className="setting-hint">Cambia el orden de A, B, C, D en cada pregunta</span>
                                 </span>
                             </label>
@@ -1230,7 +1235,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     </div>
 
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '0.8rem' }}>
-                                        <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Texto de la Pregunta:</label>
+                                        <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Texto de la pregunta:</label>
                                         <input
                                             type="text"
                                             placeholder="Escribe la pregunta aquí..."
@@ -1287,7 +1292,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     </div>
 
                                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                                        <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Explicación Didáctica (opcional):</label>
+                                        <label style={{ fontSize: '0.85rem', fontWeight: 'bold' }}>Explicación didáctica (opcional):</label>
                                         <textarea
                                             placeholder="Explica por qué esta es la respuesta correcta para retroalimentar a la clase..."
                                             value={q.explanation || ""}
@@ -1449,7 +1454,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                             {!roboTeam && !activeTeam && !feedback && (
                                 <div className="card" style={{ textAlign: 'center', padding: 'clamp(0.6rem, 1.2vh, 1.5rem)', marginBottom: 0, background: 'var(--bg-secondary)', border: '4px dashed var(--primary)', boxShadow: '0 10px 20px rgba(0,0,0,0.1)' }}>
-                                    <h3 style={{ margin: '0 0 0.5rem 0', color: 'var(--text)', fontSize: 'clamp(0.85rem, 1.4vw, 1rem)' }}>Siguiente Participante</h3>
+                                    <h3 style={{ margin: '0 0 0.5rem 0', color: 'var(--text)', fontSize: 'clamp(0.85rem, 1.4vw, 1rem)' }}>Siguiente participante</h3>
                                     <button className="btn primary" style={{ width: '100%', fontSize: 'clamp(1rem, 1.7vw, 1.2rem)', padding: 'clamp(0.5rem, 1vh, 1rem)' }} onClick={() => nextTurn()}>
                                         🎲 Asignar turno
                                     </button>
@@ -1481,7 +1486,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                             setIsTimerActive(true);
                                         }
                                     }}>
-                                        Confirmar Apuesta y Ver Pregunta
+                                        Confirmar apuesta y ver pregunta
                                     </button>
                                 </div>
                             )}
@@ -1500,24 +1505,24 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                         <div style={{ display: 'flex', flexDirection: isStage ? 'row' : 'column', flexWrap: 'wrap', gap: '5px', marginTop: isStage ? 0 : '10px' }}>
                                             {!usedJokers[activeTeam]?.fifty && (
                                                 <button className="btn" style={{ width: isStage ? 'auto' : '100%', padding: isStage ? '8px 14px' : '6px 12px', fontSize: isStage ? 'clamp(0.75rem, 1.05vw, 1.05rem)' : '0.8rem', background: 'var(--bg-secondary)', color: 'var(--text)', borderColor: 'var(--line)', boxShadow: 'none' }} onClick={useFiftyFifty}>
-                                                    🌓 Comodín 50/50
+                                                    🌓 50/50
                                                 </button>
                                             )}
                                             {!usedJokers[activeTeam]?.shield && !activeJoker && (
                                                 <button className="btn" style={{ width: isStage ? 'auto' : '100%', padding: isStage ? '8px 14px' : '6px 12px', fontSize: isStage ? 'clamp(0.75rem, 1.05vw, 1.05rem)' : '0.8rem', background: 'var(--bg-secondary)', color: 'var(--text)', borderColor: 'var(--line)', boxShadow: 'none' }} onClick={useShield}>
-                                                    🛡️ Comodín Escudo (No retrocede)
+                                                    🛡️ Escudo (no retrocede)
                                                 </button>
                                             )}
                                             {activeJoker === 'shield' && (
-                                                <div style={{ fontSize: '0.8rem', color: '#ffeb3b', fontWeight: 'bold', marginTop: '5px' }}>🛡️ Escudo Activo para este turno</div>
+                                                <div style={{ fontSize: '0.8rem', color: '#ffeb3b', fontWeight: 'bold', marginTop: '5px' }}>🛡️ Escudo activo en este turno</div>
                                             )}
                                             {!usedJokers[activeTeam]?.freeze && settings.timer && isTimerActive && (
                                                 <button className="btn" style={{ width: isStage ? 'auto' : '100%', padding: isStage ? '8px 14px' : '6px 12px', fontSize: isStage ? 'clamp(0.75rem, 1.05vw, 1.05rem)' : '0.8rem', background: 'var(--bg-secondary)', color: 'var(--text)', borderColor: 'var(--line)', boxShadow: 'none' }} onClick={useFreeze}>
-                                                    ⏱️ Congelar Tiempo
+                                                    ⏱️ Congelar tiempo
                                                 </button>
                                             )}
                                             {!isTimerActive && usedJokers[activeTeam]?.freeze && (
-                                                <div style={{ fontSize: '0.8rem', color: '#ffeb3b', fontWeight: 'bold', marginTop: '5px' }}>⏱️ Tiempo Congelado para este turno</div>
+                                                <div style={{ fontSize: '0.8rem', color: '#ffeb3b', fontWeight: 'bold', marginTop: '5px' }}>⏱️ Tiempo congelado en este turno</div>
                                             )}
                                         </div>
                                     )}
@@ -1651,7 +1656,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     </MaybeFit>
 
                                     <button className="btn primary" style={{ background: 'var(--bg)', color: 'var(--text)', border: '2px solid var(--line)', width: '100%', fontSize: 'clamp(1rem, 1.5vw, 1.3rem)', padding: 'clamp(0.5rem, 1vh, 0.9rem)' }} onClick={advanceAfterFeedback}>
-                                        {isLastQuestion ? '🏆 ¡Ver Gran Final!' : 'Siguiente Pregunta ➡'}
+                                        {isLastQuestion ? '🏆 ¡Ver la gran final!' : 'Siguiente pregunta ➡'}
                                     </button>
                                 </div>
                             )}
@@ -1746,7 +1751,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                         <span style={{ display: 'flex', alignItems: 'center' }}>{renderAvatar(team, 40)}</span>
                                         <div>
                                             <div style={{ fontSize: '1.2rem', fontWeight: 900 }}>
-                                                {i === 0 ? '🥇 Ganador Absoluto' : i === 1 ? '🥈 Segundo Lugar' : i === 2 ? '🥉 Tercer Lugar' : `#${i + 1}`}
+                                                {i === 0 ? '🥇 Primer lugar' : i === 1 ? '🥈 Segundo lugar' : i === 2 ? '🥉 Tercer lugar' : `#${i + 1}`}
                                             </div>
                                             <div style={{ fontSize: '1.5rem' }}>{team}</div>
                                             <div className="pill" style={{ display: 'inline-block', marginTop: '5px' }}>{val} XP</div>
@@ -1757,7 +1762,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                         <div className="row" style={{ justifyContent: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '2rem' }}>
                             <button className="btn primary" onClick={replaySameTeams}><RotateCcw size={16} aria-hidden /> Jugar de nuevo (mismos equipos)</button>
                             <button className="btn" onClick={exportResults}><Download size={16} aria-hidden /> Exportar resultados</button>
-                            <button className="btn" onClick={() => { setExam(null); setSetupPhase('upload'); }}>🆕 Nuevo Examen</button>
+                            <button className="btn" onClick={() => { setExam(null); setSetupPhase('upload'); }}>🆕 Nuevo examen</button>
                         </div>
                     </div>
                 )}

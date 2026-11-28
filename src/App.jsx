@@ -5,7 +5,7 @@ import { AudioProvider } from './components/AudioContext';
 import LiveClass from './components/LiveClass';
 import {
   Activity, Trophy, Timer, Shuffle, Users, Dices, ClipboardCheck,
-  Disc3, Grid3x3, Zap, Hand, CircleHelp, Lightbulb,
+  Disc3, Grid3x3, Zap, Hand, CircleHelp, Lightbulb, LayoutGrid, X,
 } from 'lucide-react';
 
 // Only the landing tab (LiveClass) is eagerly imported. Every other tab is
@@ -64,13 +64,19 @@ const NAV_GROUPS = [
 const HELP_TAB = { id: 'help', label: 'Ayuda', Icon: CircleHelp };
 const ALL_TABS = [...NAV_GROUPS.flatMap(g => g.items), HELP_TAB];
 const MODULE_IDS = ALL_TABS.map(t => t.id);
+// En celular caben pocas pestañas abajo: las tres más usadas quedan fijas y
+// el resto vive en la hoja «Más».
+const MOBILE_PRIMARY = ['live', 'picker', 'exam'];
+const MOBILE_SHORT = { live: 'En vivo', exam: 'Examen', control: 'Flujo', progreso: 'Progreso', touch: 'Toque' };
 
 const App = () => {
   const { state, updateState } = usePersistence();
   const [activeTab, setActiveTab] = useState('live');
   const [visited, setVisited] = useState(() => new Set(['live']));
+  const [moreOpen, setMoreOpen] = useState(false);
   const openTab = (id) => {
     setActiveTab(id);
+    setMoreOpen(false);
     setVisited(prev => (prev.has(id) ? prev : new Set(prev).add(id)));
   };
   const [theme, setTheme] = useState(() => {
@@ -143,6 +149,13 @@ const App = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [state.isRedCodeActive, updateState, activeTab]);
+
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMoreOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreOpen]);
 
   const activeLabel = ALL_TABS.find(t => t.id === activeTab)?.label || '';
 
@@ -239,6 +252,68 @@ const App = () => {
             </label>
           </div>
         </aside>
+
+        {/* Navegación de celular (oculta en escritorio por CSS). */}
+        <nav className="mobile-nav" aria-label="Herramientas (celular)">
+          {MOBILE_PRIMARY.map(id => {
+            const { label, Icon } = ALL_TABS.find(t => t.id === id);
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`mnav-btn${activeTab === id ? ' active' : ''}`}
+                aria-current={activeTab === id ? 'page' : undefined}
+                onClick={() => openTab(id)}
+              >
+                <Icon size={20} strokeWidth={2} aria-hidden />
+                <span>{MOBILE_SHORT[id] || label}</span>
+              </button>
+            );
+          })}
+          {(() => {
+            // Si la herramienta abierta vive en «Más», el botón la nombra.
+            const other = MOBILE_PRIMARY.includes(activeTab) ? null : ALL_TABS.find(t => t.id === activeTab);
+            const Icon = moreOpen ? X : (other ? other.Icon : LayoutGrid);
+            return (
+              <button
+                type="button"
+                className={`mnav-btn${other && !moreOpen ? ' active' : ''}`}
+                aria-expanded={moreOpen}
+                aria-haspopup="dialog"
+                onClick={() => setMoreOpen(o => !o)}
+              >
+                <Icon size={20} strokeWidth={2} aria-hidden />
+                <span>{moreOpen ? 'Cerrar' : (other ? (MOBILE_SHORT[other.id] || other.label) : 'Más')}</span>
+              </button>
+            );
+          })()}
+        </nav>
+        {moreOpen && (
+          <div className="more-sheet" role="dialog" aria-modal="true" aria-label="Todas las herramientas">
+            <button type="button" className="more-backdrop" aria-label="Cerrar" onClick={() => setMoreOpen(false)} />
+            <div className="more-panel">
+              {[...NAV_GROUPS, { label: 'Otros', items: [HELP_TAB] }].map(group => (
+                <div key={group.label}>
+                  <div className="more-group-label">{group.label}</div>
+                  <div className="more-grid">
+                    {group.items.map(({ id, label, Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`more-item${activeTab === id ? ' active' : ''}`}
+                        aria-current={activeTab === id ? 'page' : undefined}
+                        onClick={() => openTab(id)}
+                      >
+                        <Icon size={22} strokeWidth={2} aria-hidden />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="workspace">
         <header className="topbar">

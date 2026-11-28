@@ -74,7 +74,7 @@ const Picker = ({ onItemsChange, items = [] }) => {
     const pickOne = async () => {
         const cleaned = cleanLines(inputText);
         if (cleaned.length === 0) {
-            return await alert("Faltan Datos", "Escribe algunos nombres o términos primero para poder sortear.");
+            return await alert("Faltan datos", "Escribe algunos nombres o términos primero para poder sortear.");
         }
         const key = RNG.keyFromItems("picker", cleaned);
         const chosen = RNG.pick(cleaned, key);

@@ -41,7 +41,7 @@ const GESTION = [
     steps: [
       'Ajusta la duración con el deslizador e inicia el “Código Rojo” para recuperar el silencio.',
       'Cambia el Semáforo entre Verde (trabajo libre), Amarillo (dudas) y Rojo (explicación).',
-      'Usa “Asignar Líder” para elegir al responsable del grupo del día.',
+      'Usa “Asignar líder” para elegir al responsable del grupo del día.',
       'Activa la música de fondo del Código Rojo si quieres reforzar la señal.',
     ],
     tip: 'Al activar el Código Rojo aparece un cronómetro gigante en toda la pantalla.',

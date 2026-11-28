@@ -89,7 +89,7 @@ const LiveClass = ({ pickerItems = [] }) => {
     const quickPick = () => {
         if (lastWinner === "...") return; // already rolling
         if (pickerItems.length === 0) {
-            return alert("Sin Alumnos", "Ingresa nombres en la pestaña Sorteo.");
+            return alert("Sin alumnos", "Ingresa nombres en la pestaña Sorteo.");
         }
         audio.playSFX('drumroll');
         setLastWinner("...");

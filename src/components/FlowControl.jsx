@@ -88,7 +88,7 @@ const FlowControl = ({ pickerItems = [] }) => {
 
     const pickLeader = async () => {
         if (pickerItems.length === 0) {
-            return await alert("Sin Alumnos", "Primero ingresa nombres en la pestaña Sorteo.");
+            return await alert("Sin alumnos", "Primero ingresa nombres en la pestaña Sorteo.");
         }
         const chosen = RNG.pick(pickerItems, RNG.keyFromItems("leader", pickerItems));
         setLeader(chosen);
@@ -156,7 +156,7 @@ const FlowControl = ({ pickerItems = [] }) => {
                 <h2>Líder del día</h2>
                 <p className="muted" style={{ marginBottom: '1rem' }}>Sortea quién coordina al grupo hoy.</p>
                 <div className="row">
-                    <button className="btn" onClick={pickLeader}><Crown size={16} aria-hidden /> Asignar Líder</button>
+                    <button className="btn" onClick={pickLeader}><Crown size={16} aria-hidden /> Asignar líder</button>
                 </div>
                 <div className="out" style={{ fontSize: 'var(--fs-lg)' }}>{leader !== '—' ? leader : <span className="empty-hint">Sin asignar</span>}</div>
             </div>

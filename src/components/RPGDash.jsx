@@ -106,7 +106,7 @@ const RPGDash = ({ theme, updateTheme }) => {
 
         if (!isUnlocked) {
             const badge = BADGES.find(b => b.id === id);
-            notify(`¡Logro Desbloqueado: ${badge.name}!`, 'achievement', badge.icon);
+            notify(`¡Logro desbloqueado: ${badge.name}!`, 'achievement', badge.icon);
         }
     };
 
@@ -172,15 +172,15 @@ const RPGDash = ({ theme, updateTheme }) => {
 
     return (
         <>
-            <div className="grid">
-                <div className="card">
+            <div className="grid rpg-grid">
+                <div className="card card-main rpg-rank">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <h2>Jerarquía</h2>
                         <select 
                             className="pill" 
                             value={mode} 
                             onChange={(e) => updateState({ rpgMode: e.target.value })}
-                            style={{ background: 'var(--bg)', border: '1px solid var(--line)', padding: '2px 8px' }}
+                            style={{ backgroundColor: 'var(--bg)', border: '2px solid var(--line)', padding: '2px 2rem 2px 10px', minHeight: '36px' }}
                         >
                             <option value="medical">🩺 Médico</option>
                             <option value="general">🎓 General</option>
@@ -215,11 +215,11 @@ const RPGDash = ({ theme, updateTheme }) => {
                     <div className="divider"></div>
                     <div className="row">
                         <button className="btn" onClick={() => handleXP(10)}>+10 XP (Acierto)</button>
-                        <button className="btn" onClick={() => handleXP(50)}>+50 XP (Gran Logro)</button>
+                        <button className="btn" onClick={() => handleXP(50)}>+50 XP (gran logro)</button>
                     </div>
                 </div>
 
-                <div className="card">
+                <div className="card rpg-energy">
                     <h2>Energía del grupo</h2>
                     <div className="health-container">
                         <motion.div 
@@ -236,7 +236,7 @@ const RPGDash = ({ theme, updateTheme }) => {
                     </div>
                 </div>
 
-                <div className="card">
+                <div className="card rpg-badges">
                     <h2>Insignias</h2>
                     <motion.div 
                         className="badge-grid"
@@ -256,7 +256,7 @@ const RPGDash = ({ theme, updateTheme }) => {
                                     hidden: { scale: 0, opacity: 0 },
                                     visible: { scale: 1, opacity: 1 }
                                 }}
-                                whileHover={{ scale: 1.1 }}
+                                whileHover={{ scale: 1.03 }}
                                 className={`badge ${state.badges.includes(b.id) ? 'unlocked' : ''}`}
                                 onClick={() => toggleBadge(b.id)}
                                 title={b.detail}
@@ -265,8 +265,9 @@ const RPGDash = ({ theme, updateTheme }) => {
                                     animation: state.badges.includes(b.id) ? 'badge-spin 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards' : 'none'
                                 }}
                             >
-                                {b.icon}
+                                <span className="badge-icon" aria-hidden>{b.icon}</span>
                                 <div className="badge-name">{mode === 'medical' ? b.name : b.nameGen}</div>
+                                <div className="badge-state">{state.badges.includes(b.id) ? 'Obtenida' : 'Por obtener'}</div>
                             </motion.button>
                         ))}
                     </motion.div>
@@ -275,15 +276,16 @@ const RPGDash = ({ theme, updateTheme }) => {
                     </div>
                 </div>
 
-                <div className="card card-quiet">
+                <div className="card card-quiet rpg-backup">
                     <h2>Respaldo de datos</h2>
+                    <div className="rpg-backup-body">
                     <div className="smallout">Respalda o restaura todo (progreso, alumnos, títulos y tema) en un archivo. Ideal para pasar del proyector a tu celular sin nube.</div>
-                    <div className="divider"></div>
                     <div className="row" style={{ flexWrap: 'wrap' }}>
                         <button className="btn" onClick={exportData}><Download size={16} aria-hidden /> Exportar respaldo</button>
                         <input type="file" accept=".json,application/json" onChange={importData} style={{ display: 'none' }} id="rpg-import-input" />
                         <label htmlFor="rpg-import-input" className="btn" style={{ cursor: 'pointer' }}><Upload size={16} aria-hidden /> Importar respaldo</label>
                         <button className="btn danger" onClick={handleReset}><RotateCcw size={16} aria-hidden /> Reiniciar progreso</button>
+                    </div>
                     </div>
                 </div>
             </div>

@@ -72,7 +72,7 @@ test('tiempo agotado pasa al rebote con un solo zumbido', async ({ page }) => {
 test.describe('Barajado de respuestas', () => {
   test('viene activado por defecto', async ({ page }) => {
     await openTab(page, 'Examen grupal');
-    await expect(pane(page).getByLabel(/Barajar Respuestas/)).toBeChecked();
+    await expect(pane(page).getByLabel(/Barajar respuestas/)).toBeChecked();
   });
 
   test('reparte la respuesta correcta de forma pareja y no la pierde', async ({ page }) => {

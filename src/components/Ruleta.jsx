@@ -17,6 +17,23 @@ const readVar = (name, fallback) => {
   return v || fallback;
 };
 
+// Texto claro u oscuro según lo claro que sea el gajo (contraste legible en
+// cualquier tema). Acepta #rgb, #rrggbb y rgb(...).
+const isDark = (color) => {
+  let r, g, b;
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color);
+  if (hex) {
+    const h = hex[1].length === 3 ? hex[1].split('').map(c => c + c).join('') : hex[1];
+    [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  } else {
+    const m = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/i.exec(color);
+    if (!m) return false;
+    [r, g, b] = m.slice(1, 4).map(Number);
+  }
+  const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) < 0.22;
+};
+
 const Ruleta = ({ items = [] }) => {
   const { playSFX } = useAudio();
   const { alert } = useNotifications();
@@ -47,9 +64,12 @@ const Ruleta = ({ items = [] }) => {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     const size = canvas.width;
+    // Las medidas están pensadas para 320 px y se escalan al tamaño real del
+    // lienzo (que se dibuja grande para verse nítido en proyector).
+    const k = size / 320;
     const cx = size / 2;
     const cy = size / 2;
-    const r = cx - 14;
+    const r = cx - 14 * k;
     const opts = options.length > 0 ? options : ['Sin opciones'];
     const n = opts.length;
     const arc = (2 * Math.PI) / n;
@@ -66,10 +86,10 @@ const Ruleta = ({ items = [] }) => {
 
     // Outer glow ring
     ctx.beginPath();
-    ctx.arc(cx, cy, r + 10, 0, 2 * Math.PI);
+    ctx.arc(cx, cy, r + 10 * k, 0, 2 * Math.PI);
     ctx.strokeStyle = secondaryCol;
     ctx.globalAlpha = 0.3;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 4 * k;
     ctx.stroke();
     ctx.globalAlpha = 1.0;
 
@@ -82,56 +102,60 @@ const Ruleta = ({ items = [] }) => {
       ctx.moveTo(cx, cy);
       ctx.arc(cx, cy, r, start, end);
       ctx.closePath();
-      ctx.fillStyle = palette[i % palette.length];
+      const fill = palette[i % palette.length];
+      ctx.fillStyle = fill;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = 2 * k;
       ctx.stroke();
 
-      // Label
+      // Etiqueta: en la mitad izquierda se gira media vuelta para que el
+      // texto nunca quede de cabeza.
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate(start + arc / 2);
-      ctx.textAlign = 'right';
-      const fontSize = Math.max(10, Math.min(15, 120 / n));
-      ctx.font = `bold ${fontSize}px "Outfit Variable", sans-serif`;
-      ctx.fillStyle = textCol;
+      const mid = start + arc / 2;
+      const norm = ((mid % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      const flip = norm > Math.PI / 2 && norm < (3 * Math.PI) / 2;
+      ctx.rotate(flip ? mid + Math.PI : mid);
+      ctx.textAlign = flip ? 'left' : 'right';
+      const fontSize = Math.max(10, Math.min(16, 120 / n)) * k;
+      ctx.font = `700 ${fontSize}px "Outfit Variable", sans-serif`;
+      ctx.fillStyle = isDark(fill) ? '#FFFFFF' : (isDark(textCol) ? textCol : '#1A1A1A');
       const maxChars = Math.max(6, Math.floor(180 / n));
       const label = opt.length > maxChars ? opt.slice(0, maxChars - 1) + '…' : opt;
-      ctx.shadowColor = 'rgba(255,255,255,0.4)';
-      ctx.shadowBlur = 2;
-      ctx.fillText(label, r - 8, fontSize / 3);
+      ctx.fillText(label, flip ? -(r - 10 * k) : r - 10 * k, fontSize / 3);
       ctx.restore();
     });
 
     // Center hub
     ctx.beginPath();
-    ctx.arc(cx, cy, 18, 0, 2 * Math.PI);
+    ctx.arc(cx, cy, 18 * k, 0, 2 * Math.PI);
     ctx.fillStyle = bgCol;
     ctx.fill();
-    ctx.strokeStyle = primaryCol;
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = lineCol;
+    ctx.lineWidth = 3 * k;
     ctx.stroke();
 
     // Pointer at top (12 o'clock)
-    const px = cx + (r + 2) * Math.cos(POINTER_ANGLE);
-    const py = cy + (r + 2) * Math.sin(POINTER_ANGLE);
+    const px = cx + (r + 2 * k) * Math.cos(POINTER_ANGLE);
+    const py = cy + (r + 2 * k) * Math.sin(POINTER_ANGLE);
+    const pl = 26 * k;
     const angle = POINTER_ANGLE + Math.PI; // points inward
     ctx.beginPath();
     ctx.moveTo(px, py);
     ctx.lineTo(
-      px + 22 * Math.cos(angle - 0.4),
-      py + 22 * Math.sin(angle - 0.4)
+      px + pl * Math.cos(angle - 0.4),
+      py + pl * Math.sin(angle - 0.4)
     );
     ctx.lineTo(
-      px + 22 * Math.cos(angle + 0.4),
-      py + 22 * Math.sin(angle + 0.4)
+      px + pl * Math.cos(angle + 0.4),
+      py + pl * Math.sin(angle + 0.4)
     );
     ctx.closePath();
     ctx.fillStyle = primaryCol;
     ctx.fill();
     ctx.strokeStyle = lineCol;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2 * k;
     ctx.stroke();
   }, [options]);
 
@@ -214,9 +238,10 @@ const Ruleta = ({ items = [] }) => {
 
         <canvas
           ref={canvasRef}
-          width={320}
-          height={320}
-          style={{ cursor: spinning ? 'wait' : 'pointer', maxWidth: '100%' }}
+          width={720}
+          height={720}
+          aria-label="Ruleta"
+          style={{ cursor: spinning ? 'wait' : 'pointer', width: 'min(100%, 440px)', height: 'auto', aspectRatio: '1' }}
           onClick={spin}
         />
 

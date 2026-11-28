@@ -59,3 +59,20 @@ test('cerrar el examen durante el pase al rebote no deja un reloj sonando', asyn
   await page.waitForTimeout(13000);
   expect((await audioLog(page)).filter(x => /tick|buzzer/.test(x))).toEqual([]);
 });
+
+test('en celular, «Más» abre todas las herramientas y nombra la que está abierta', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const nav = page.locator('.mobile-nav');
+  await expect(nav).toBeVisible();
+  await expect(page.locator('.sidebar nav')).toBeHidden();
+  await nav.getByRole('button', { name: 'Más' }).click();
+  const hoja = page.getByRole('dialog', { name: 'Todas las herramientas' });
+  await expect(hoja.locator('.more-item')).toHaveCount(13);
+  await hoja.getByRole('button', { name: 'Bingo' }).click();
+  await expect(hoja).toHaveCount(0);
+  await expect(page.locator('h1.title')).toHaveText('Bingo');
+  await expect(nav.locator('.mnav-btn.active')).toHaveText('Bingo');
+  await nav.getByRole('button', { name: 'Bingo' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Todas las herramientas' })).toHaveCount(0);
+});

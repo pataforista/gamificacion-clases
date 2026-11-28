@@ -74,7 +74,7 @@ test.describe('Control de flujo', () => {
     log = await audioLog(page);
     expect(log.some(x => x.startsWith('play:musica'))).toBeFalsy();
 
-    await pane(page).getByText('Asignar Líder').click();
+    await pane(page).getByText('Asignar líder').click();
     await expect(pane(page).locator('.card', { hasText: 'Líder del día' }).locator('.out')).not.toHaveText('Sin asignar');
   });
 });

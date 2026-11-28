@@ -179,7 +179,7 @@ const Bingo = () => {
 
       {/* Right: number grid */}
       <div className="card">
-        <h2>Números Cantados</h2>
+        <h2>Números cantados</h2>
         <div
           style={{
             display: 'grid',

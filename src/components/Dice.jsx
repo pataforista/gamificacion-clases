@@ -289,7 +289,7 @@ const Dice = () => {
                         <input type="number" value={diceMod} onChange={e => setDiceMod(parseInt(e.target.value) || 0)} />
                     </div>
                     <div>
-                        <label>Modo Especial</label><br />
+                        <label>Modo especial</label><br />
                         <select value={rollMode} onChange={e => {
                             const mode = e.target.value;
                             setRollMode(mode);
@@ -303,7 +303,7 @@ const Dice = () => {
                         </select>
                     </div>
                     <div style={{ flex: 1 }}>
-                        <label>Piel (Skin)</label><br />
+                        <label>Estilo del dado</label><br />
                         <select value={theme} onChange={e => setTheme(e.target.value)}>
                             <option value="medical">Médico</option>
                             <option value="neon">Neón</option>
@@ -327,7 +327,7 @@ const Dice = () => {
                 <div className="row" style={{ marginTop: '15px' }}>
                     <button className="btn primary good" onClick={roll} disabled={isRolling}>Tirar</button>
                     <button className="btn" onClick={() => { setDiceType("10"); setDiceCount(2); setDiceMod(0); setRollMode("normal"); }}>Dificultad (2d10)</button>
-                    <button className="btn" onClick={() => { updateState({ rollHistory: [] }); setResult(null); setIndividualRolls([]); }}>Limpiar Todo</button>
+                    <button className="btn" onClick={() => { updateState({ rollHistory: [] }); setResult(null); setIndividualRolls([]); }}>Limpiar todo</button>
                 </div>
             </div>
 

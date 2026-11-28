@@ -689,7 +689,7 @@ input[type="range"] {
 label { color: var(--text-secondary); font-size: var(--fs-base); font-weight: 600; }
 
 .sidebar select {
-  background: var(--bg-secondary);
+  background-color: var(--bg-secondary);
   color: var(--text);
   border-color: #1E1E1E;
 }
@@ -2302,4 +2302,316 @@ details > summary { cursor: pointer; padding: 0.3rem 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .golden-ribbon, .surprise-tile { animation: none; }
+}
+
+/* ==========================================================================
+   Controles de formulario con la misma tinta que el resto (no los del
+   navegador): casillas, radios, deslizadores y listas desplegables.
+   ========================================================================== */
+input[type="checkbox"],
+input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: 2px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg-secondary) center / 15px 15px no-repeat;
+  box-shadow: 2px 2px 0 var(--ink-shadow);
+  transition: background-color 0.12s ease, transform 0.08s ease;
+  vertical-align: middle;
+}
+input[type="radio"] { border-radius: 50%; }
+input[type="checkbox"]:checked {
+  background-color: var(--primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+input[type="radio"]:checked {
+  background-color: var(--bg-secondary);
+  background-image: radial-gradient(circle, var(--primary) 0 45%, transparent 50%);
+  background-size: 100% 100%;
+}
+input[type="checkbox"]:active,
+input[type="radio"]:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink-shadow); }
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible,
+input[type="range"]:focus-visible {
+  outline: 3px dashed var(--primary);
+  outline-offset: 3px;
+}
+
+input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 26px;
+  background: transparent;
+  min-width: 120px;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 10px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--bg-tint);
+}
+input[type="range"]::-moz-range-track {
+  height: 6px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--bg-tint);
+}
+input[type="range"]::-moz-range-progress {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 2px 2px 0 var(--ink-shadow);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 2px 2px 0 var(--ink-shadow);
+}
+
+/* Flecha de la lista desplegable dibujada con la tinta del tema. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.1rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text) 50%),
+    linear-gradient(135deg, var(--text) 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) 52%,
+    calc(100% - 11px) 52%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+/* Casilla + texto en una línea, también en móvil (donde .row se apila). */
+.check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.check-row input { margin-top: 0.05rem; }
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.9rem 1.5rem;
+  margin-top: 0.75rem;
+}
+.settings-grid .exam-duration { grid-column: 1 / -1; }
+
+/* ==========================================================================
+   Navegación en celular: 3 accesos fijos + «Más» (hoja con todas)
+   ========================================================================== */
+.mobile-nav, .more-sheet { display: none; }
+
+@media (max-width: 900px) {
+  .sidebar nav { display: none; }
+
+  .mobile-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.35rem;
+    padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+    background: var(--sidebar);
+    border-top: var(--border-ink) solid var(--line);
+  }
+  .mnav-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    min-width: 0;
+    min-height: 54px;
+    padding: 0.35rem 0.25rem;
+    border: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--sidebar-text, #FBF6E9);
+    font-family: var(--font-body);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mnav-btn span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mnav-btn.active {
+    background: var(--warn);
+    color: #1E1E1E;
+    border-color: #1E1E1E;
+    font-weight: 700;
+  }
+  .mnav-btn:focus-visible { outline: 3px dashed var(--warn); outline-offset: 2px; }
+
+  .more-sheet {
+    position: fixed;
+    inset: 0;
+    /* Debajo de la barra inferior: su botón «Cerrar» queda a la vista. */
+    z-index: 55;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .more-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    border: none;
+  }
+  .more-panel {
+    position: relative;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 1rem 1rem calc(5.4rem + env(safe-area-inset-bottom));
+    background: var(--bg-secondary);
+    color: var(--text);
+    border-top: var(--border-ink) solid var(--line);
+    border-radius: 14px 14px 0 0;
+  }
+  .more-group-label {
+    font-family: var(--font-display);
+    font-size: var(--fs-md);
+    letter-spacing: 0.03em;
+    margin: 0.3rem 0 0.5rem;
+  }
+  .more-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+  }
+  .more-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-height: 74px;
+    padding: 0.5rem 0.3rem;
+    border: 2px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--bg-tint);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+    text-align: center;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+  }
+  .more-item.active { background: var(--warn); color: #1E1E1E; }
+}
+
+/* ==========================================================================
+   Progreso RPG: jerarquía y energía a la izquierda, insignias a la derecha,
+   respaldo a lo ancho. Sin huecos.
+   ========================================================================== */
+.grid.rpg-grid {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-areas:
+    "rank badges"
+    "energy badges"
+    "backup backup";
+  align-items: stretch;
+}
+.rpg-rank { grid-area: rank; }
+.rpg-energy { grid-area: energy; }
+.rpg-badges { grid-area: badges; display: flex; flex-direction: column; }
+.rpg-backup { grid-area: backup; }
+.rpg-backup-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+.rpg-backup-body .smallout { flex: 1 1 320px; }
+@media (max-width: 768px) {
+  .grid.rpg-grid { grid-template-areas: "rank" "energy" "badges" "backup"; grid-template-columns: 1fr; }
+}
+
+/* Insignias: bloqueadas se ven como un hueco por llenar (borde punteado e
+   icono tenue), no como un botón deshabilitado. Desbloqueadas, calcomanía. */
+.rpg-badges .badge-grid {
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+.rpg-badges .badge {
+  aspect-ratio: auto;
+  min-height: 118px;
+  opacity: 1;
+  filter: none;
+  background: var(--bg-tint);
+  border: 2px dashed var(--line);
+  box-shadow: none;
+  font-size: 2.6rem;
+}
+.rpg-badges .badge .badge-icon { filter: grayscale(1); opacity: 0.35; transition: filter 0.3s ease, opacity 0.3s ease; }
+.rpg-badges .badge .badge-state {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+.rpg-badges .badge.unlocked {
+  background: var(--warn);
+  border-style: solid;
+  box-shadow: var(--shadow-sm);
+}
+.rpg-badges .badge.unlocked .badge-icon { filter: none; opacity: 1; }
+.rpg-badges .badge.unlocked .badge-name,
+.rpg-badges .badge.unlocked .badge-state { color: var(--on-signal); }
+
+.exam-teams-line {
+  margin-bottom: 0.9rem;
+  padding: 0.5rem 0.8rem;
+  border: 2px dashed var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: var(--bg-tint);
+  color: var(--text);
+}
+
+/* Las clases que redefinen el fondo (.pill, barra lateral) conservan la flecha. */
+select.pill,
+.sidebar select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text) 50%),
+    linear-gradient(135deg, var(--text) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
 }

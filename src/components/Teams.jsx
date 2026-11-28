@@ -23,7 +23,7 @@ const Teams = ({ pickerItems = [] }) => {
     const generateTeams = async () => {
         const items = [...pickerItems];
         if (items.length === 0) {
-            return await alert("Sin Alumnos", "Primero ingresa nombres en la pestaña Sorteo para generar equipos.");
+            return await alert("Sin alumnos", "Primero ingresa nombres en la pestaña Sorteo para generar equipos.");
         }
         if (teamCount > items.length) {
             return await alert(
