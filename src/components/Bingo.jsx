@@ -162,7 +162,7 @@ const Bingo = () => {
           style={{ marginTop: '1rem', textAlign: 'center' }}
         >
           {called.length} de {maxNum} números sacados &nbsp;·&nbsp;
-          <span style={{ color: 'var(--secondary)', fontWeight: 700 }}>{remaining.length} restantes</span>
+          <span style={{ color: 'var(--text)', fontWeight: 700 }}>{remaining.length} restantes</span>
         </div>
 
         {/* Progress bar */}
@@ -203,11 +203,13 @@ const Bingo = () => {
                   justifyContent: 'center',
                   fontWeight: 800,
                   fontSize: maxNum > 50 ? '0.75rem' : '0.9rem',
-                  background: isCalled
-                    ? (isCurrent ? 'var(--primary)' : 'var(--secondary)')
-                    : 'var(--bg)',
-                  color: isCalled ? 'white' : 'var(--muted)',
-                  border: isCurrent ? '3px solid var(--warn)' : '2px solid var(--line)',
+                  // Texto siempre en tinta sobre papel, o en el color de acento
+                  // sobre su propio fondo: así el contraste no depende del tema.
+                  background: isCurrent
+                    ? 'var(--primary)'
+                    : isCalled ? 'var(--bg-secondary)' : 'var(--bg-tint)',
+                  color: isCurrent ? 'var(--on-primary)' : 'var(--text)',
+                  border: isCurrent ? '3px solid var(--warn)' : isCalled ? '3px solid var(--secondary)' : '2px solid var(--line)',
                   boxShadow: isCurrent
                     ? '0 0 15px var(--warn)'
                     : 'none',

@@ -56,6 +56,7 @@ const Teams = ({ pickerItems = [] }) => {
                         <label style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>Equipos</label><br />
                         <input
                             type="number"
+                            aria-label="Número de equipos"
                             min="2"
                             max="10"
                             value={teamCount}

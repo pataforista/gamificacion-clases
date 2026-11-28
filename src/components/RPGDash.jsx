@@ -246,7 +246,8 @@ const RPGDash = ({ theme, updateTheme }) => {
                 <div className="card card-main rpg-rank">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <h2>Jerarquía</h2>
-                        <select 
+                        <select
+                            aria-label="Modo de jerarquía"
                             className="pill" 
                             value={mode} 
                             onChange={(e) => updateState({ rpgMode: e.target.value })}

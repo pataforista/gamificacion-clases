@@ -311,9 +311,10 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
         <h2>Banco de preguntas ({questions.length})</h2>
         <p className="muted" style={{ marginBottom: '1rem' }}>Gestiona el contenido del juego editando la lista de preguntas y respuestas.</p>
         <div className="smallout" style={{ marginBottom: '0.75rem' }}>
-          Formato: <code style={{ color: 'var(--primary)', fontWeight: 700 }}>pregunta|respuesta</code> (una por línea)
+          Formato: <code style={{ color: 'var(--text)', fontWeight: 700 }}>pregunta|respuesta</code> (una por línea)
         </div>
         <textarea
+          aria-label="Banco de preguntas"
           value={inputQA}
           onChange={handleQAChange}
           rows={14}
@@ -325,7 +326,12 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
           <>
             <div className="divider" />
             <h2>Vista previa</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '200px', overflowY: 'auto' }}>
+            <div
+              role="region"
+              aria-label="Vista previa de preguntas"
+              tabIndex={0}
+              style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '200px', overflowY: 'auto' }}
+            >
               {questions.map((q, i) => (
                 <div key={i} className="smallout" style={{ display: 'flex', gap: '0.5rem' }}>
                   <span style={{ color: 'var(--muted)', minWidth: '1.5rem' }}>{i + 1}.</span>

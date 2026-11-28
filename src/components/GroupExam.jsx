@@ -1065,30 +1065,13 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
     const showQuestionBlock = question && (activeTeam || roboTeam) && (!isLastQuestion || wagerConfirmed || roboTeam);
 
-    // Projector mode: question + options take a wide main column with bigger
-    // text; ranking and board collapse into a narrow side column.
-    const dashStyle = isStage
-        ? {
-            display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1.55fr) minmax(0, 1fr)',
-            gridTemplateRows: 'auto minmax(0, 1fr) auto',
-            gridTemplateAreas: '"main clock" "main board" "main rank"',
-            gap: 'clamp(0.5rem, 1.2vw, 1.4rem)',
-            alignItems: 'stretch'
-        }
-        : {
-            display: 'grid',
-            gridTemplateColumns: 'minmax(100px, 0.6fr) 2fr 1.6fr',
-            gap: 'clamp(0.5rem, 1.2vw, 1.5rem)',
-            alignItems: 'start'
-        };
     const questionFont = isStage ? 'clamp(1.5rem, 3vw, 3.4rem)' : 'clamp(1.05rem, 2.1vw, 2rem)';
     const optionFont = isStage ? 'clamp(1.15rem, 2.1vw, 2.4rem)' : 'clamp(0.95rem, 1.5vw, 1.45rem)';
 
     return (
         <div className="grid">
-            <div className={`card full-width${isStage ? ' exam-stage' : ''}`} style={{ gridColumn: 'span 2' }}>
-                <div className="row" style={{ justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+            <div className={`card full-width exam-card${isStage ? ' exam-stage' : ''}`}>
+                <div className="row exam-head">
                     <h2>{isStage && currentQuestion >= 0 ? `Pregunta ${currentQuestion + 1} / ${exam.questions.length}` : setupPhase === 'upload' ? 'Preparar examen' : 'Examen grupal'}</h2>
                     <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                         <div style={{ position: 'relative' }}>
@@ -1444,11 +1427,11 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                 {/* ===================== GAME PHASE ===================== */}
                 {setupPhase === 'game' && exam && currentQuestion >= 0 && (
-                    <div className="game-dashboard" style={dashStyle}>
+                    <div className={`game-dashboard${isStage ? ' is-stage' : ''}`}>
                         {/* RANKING */}
-                        <div className="card exam-rank" style={{ gridArea: isStage ? 'rank' : undefined, ...(isStage ? { maxHeight: '30vh', overflowY: 'auto' } : {}), padding: 'clamp(0.4rem, 1vw, 1rem)', marginBottom: 0, display: 'flex', flexDirection: 'column', gap: '0.4rem', border: '3px solid var(--line)' }}>
-                            <h4 style={{ margin: '0 0 0.2rem 0', textTransform: 'uppercase', fontSize: isStage ? 'clamp(0.8rem, 1.1vw, 1.2rem)' : '0.65rem', opacity: 0.7 }}>🏆 Clasificación</h4>
-                            <div style={{ display: 'grid', gridTemplateColumns: isStage && teams.length > 4 ? '1fr 1fr' : '1fr', gap: 'clamp(4px, 0.5vh, 8px)' }}>
+                        <div className={`card exam-rank${isStage ? ' is-stage' : ''}`}>
+                            <h4 className={`exam-rank-title${isStage ? ' is-stage' : ''}`}>🏆 Clasificación</h4>
+                            <div className={`exam-rank-list${isStage && teams.length > 4 ? ' two-cols' : ''}`}>
                                 <AnimatePresence>
                                     {Object.entries(scores)
                                         .sort((a, b) => b[1] - a[1])
@@ -1457,36 +1440,22 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                             const isActive = (roboTeam || activeTeam) === team;
                                             const racha = streaks[team] || 0;
                                             return (
-                                                <motion.div key={team} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} style={{
-                                                    padding: isStage ? 'clamp(2px, 0.4vh, 6px) 10px' : 'clamp(3px, 0.6vh, 6px) 6px',
-                                                    background: isActive ? 'var(--primary)' : 'var(--bg-secondary)',
-                                                    color: isActive ? 'white' : 'var(--text)',
-                                                    border: isActive ? '2px solid var(--text)' : '2px solid var(--line)',
-                                                    borderRadius: '10px',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    gap: isStage ? '10px' : '5px',
-                                                    fontSize: isStage ? 'clamp(0.8rem, 2.1vh, 1.5rem)' : 'clamp(0.6rem, 1.1vw, 0.75rem)',
-                                                    boxShadow: isActive ? '0 8px 12px rgba(0,0,0,0.2)' : 'none',
-                                                    transition: 'background 0.3s ease, box-shadow 0.3s ease',
-                                                    position: 'relative',
-                                                    minWidth: 0
-                                                }}>
-                                                    <span style={{ display: 'flex', alignItems: 'center' }}>{renderAvatar(team, isStage ? 30 : 24)}</span>
+                                                <motion.div key={team} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className={`exam-rank-item${isStage ? ' is-stage' : ''}${isActive ? ' is-active' : ''}`}>
+                                                    <span className="exam-rank-avatar">{renderAvatar(team, isStage ? 30 : 24)}</span>
                                                     {isStage ? (
                                                         <>
-                                                            <div style={{ flex: 1, minWidth: 0, fontWeight: 900, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                                            <div className="exam-rank-name is-stage">
                                                                 {idx + 1}. {team}{racha >= 2 ? ` 🔥${racha}` : ''}
                                                             </div>
-                                                            <div style={{ fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>{val} XP</div>
+                                                            <div className="exam-rank-xp">{val} XP</div>
                                                         </>
                                                     ) : (
-                                                        <div style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                                            <div style={{ fontSize: '0.55rem', opacity: 0.7, fontWeight: 900 }}>RANK {idx + 1}</div>
-                                                            <div style={{ fontWeight: 900 }}>{val} XP{racha >= 2 ? ` 🔥${racha}` : ''}</div>
+                                                        <div className="exam-rank-name">
+                                                            <div className="exam-rank-label">RANK {idx + 1}</div>
+                                                            <div className="exam-rank-xp">{val} XP{racha >= 2 ? ` 🔥${racha}` : ''}</div>
                                                         </div>
                                                     )}
-                                                    {isActive && <div className="pulse" style={{ width: '8px', height: '8px', background: 'white', borderRadius: '50%' }}></div>}
+                                                    {isActive && <div className="pulse exam-rank-dot"></div>}
                                                 </motion.div>
                                             );
                                         })}
@@ -1496,7 +1465,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                         {/* RELOJ (solo en el escenario): siempre a la vista junto al tablero */}
                         {isStage && settings.timer && !settings.quickMode && (
-                            <div className={`exam-clock${isTimerActive && timeLeft <= 5 ? ' urgent' : ''}`} style={{ gridArea: 'clock' }}>
+                            <div className={`exam-clock${isTimerActive && timeLeft <= 5 ? ' urgent' : ''}`}>
                                 <div className="exam-clock-row">
                                     <span className="exam-clock-label">⏱️ Tiempo</span>
                                     <span className="exam-clock-digits" aria-live="off">{fmtClock(isTimerActive || timeLeft > 0 ? timeLeft : settings.duration)}</span>
@@ -1510,20 +1479,21 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     )}
                                 </div>
                                 <div className="exam-clock-bar">
-                                    <div style={{
-                                        width: isTimerActive ? `${Math.min(100, (timeLeft / settings.duration) * 100)}%` : '0%',
-                                        height: '100%',
-                                        background: timeLeft <= 5 ? 'var(--error)' : 'var(--good)',
-                                        transition: 'width 1s linear'
-                                    }} />
+                                    <div
+                                        className="exam-clock-fill"
+                                        style={{
+                                            width: isTimerActive ? `${Math.min(100, (timeLeft / settings.duration) * 100)}%` : '0%',
+                                            background: timeLeft <= 5 ? 'var(--error)' : 'var(--good)',
+                                        }}
+                                    />
                                 </div>
                             </div>
                         )}
 
                         {/* TABLERO */}
-                        <div style={{ gridArea: isStage ? 'board' : undefined, display: 'flex', flexDirection: 'column', gap: '0.4rem', minHeight: 0 }}>
+                        <div className="exam-board-col">
                             <div className={isStage ? 'board-slot' : undefined}>
-                            <div className={isStage ? 'board-frame' : undefined} style={isStage ? undefined : { background: 'var(--bg-secondary)', padding: '5px', borderRadius: '18px', border: '4px solid var(--line)', boxShadow: '0 10px 25px rgba(0,0,0,0.2)', width: '100%' }}>
+                            <div className={isStage ? 'board-frame' : 'board-plain'}>
                                 <BoardGame
                                     teams={teams}
                                     totalSteps={100}
@@ -1535,17 +1505,17 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                 />
                             </div>
                             </div>
-                            {!isStage && <div className="row" style={{ justifyContent: 'space-between', color: 'var(--text)', fontWeight: 'bold', fontSize: 'clamp(0.8rem, 1.3vw, 1.15rem)', padding: '0 0.2rem' }}>
+                            {!isStage && <div className="row exam-progress-line">
                                 <span>📺 Pregunta {currentQuestion + 1} / {exam.questions.length}</span>
                                 <span style={{ color: 'var(--primary)' }}>{Math.round(((currentQuestion + 1) / exam.questions.length) * 100)}% Completado</span>
                             </div>}
                         </div>
 
                         {/* RIGHT: QUESTIONS & CONTROLS */}
-                        <div className={isStage ? 'exam-main' : undefined} style={{ gridArea: isStage ? 'main' : undefined, display: 'flex', flexDirection: 'column', gap: 'clamp(0.35rem, 0.7vh, 1rem)', ...(isStage ? { minHeight: 0, overflow: 'hidden' } : {}) }}>
+                        <div className={`exam-main-col${isStage ? ' exam-main' : ''}`}>
                             {settings.timer && !isStage && (
                                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                    <div className="timer-bar-container" style={{ flex: 1, height: 'clamp(10px, 1.5vh, 14px)', background: 'rgba(0,0,0,0.1)', border: '2px solid var(--line)', borderRadius: '8px', overflow: 'hidden' }}>
+                                    <div className="timer-bar-container exam-timer-track">
                                         <div className="timer-bar" style={{
                                             width: isTimerActive ? `${(timeLeft / settings.duration) * 100}%` : '0%',
                                             height: '100%',

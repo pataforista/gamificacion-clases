@@ -312,6 +312,7 @@ const Ruleta = ({ items = [] }) => {
         </div>
         <label style={{ fontSize: '0.85rem', color: 'var(--muted)' }}>Una opción por línea</label>
         <textarea
+          aria-label="Opciones de la ruleta"
           value={inputText}
           onChange={handleTextChange}
           disabled={spinning}

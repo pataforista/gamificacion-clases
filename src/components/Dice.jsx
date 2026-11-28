@@ -271,7 +271,7 @@ const Dice = () => {
                 <div className="row">
                     <div>
                         <label>Tipo</label><br />
-                        <select value={diceType} onChange={e => setDiceType(e.target.value)}>
+                        <select aria-label="Tipo de dado" value={diceType} onChange={e => setDiceType(e.target.value)}>
                             <option value="4">d4</option>
                             <option value="6">d6</option>
                             <option value="8">d8</option>
@@ -282,15 +282,15 @@ const Dice = () => {
                     </div>
                     <div>
                         <label>Cantidad</label><br />
-                        <input type="number" min="1" max="20" value={diceCount} onChange={e => setDiceCount(Math.min(20, Math.max(1, parseInt(e.target.value) || 1)))} />
+                        <input type="number" aria-label="Cantidad de dados" min="1" max="20" value={diceCount} onChange={e => setDiceCount(Math.min(20, Math.max(1, parseInt(e.target.value) || 1)))} />
                     </div>
                     <div>
                         <label>Mod (+/-)</label><br />
-                        <input type="number" value={diceMod} onChange={e => setDiceMod(parseInt(e.target.value) || 0)} />
+                        <input type="number" aria-label="Modificador" value={diceMod} onChange={e => setDiceMod(parseInt(e.target.value) || 0)} />
                     </div>
                     <div>
                         <label>Modo especial</label><br />
-                        <select value={rollMode} onChange={e => {
+                        <select aria-label="Modo especial" value={rollMode} onChange={e => {
                             const mode = e.target.value;
                             setRollMode(mode);
                             // Advantage/disadvantage need at least 2 dice to mean
@@ -304,7 +304,7 @@ const Dice = () => {
                     </div>
                     <div style={{ flex: 1 }}>
                         <label>Estilo del dado</label><br />
-                        <select value={theme} onChange={e => setTheme(e.target.value)}>
+                        <select aria-label="Estilo del dado" value={theme} onChange={e => setTheme(e.target.value)}>
                             <option value="medical">Médico</option>
                             <option value="neon">Neón</option>
                             <option value="classic">Clásico</option>
@@ -315,6 +315,7 @@ const Dice = () => {
                 <div className="row" style={{ marginTop: '15px' }}>
                     <input
                         type="text"
+                        aria-label="Fórmula de dados"
                         placeholder="Fórmula (ej: 2d20kh1 + 5)"
                         value={formula}
                         onChange={e => setFormula(e.target.value)}

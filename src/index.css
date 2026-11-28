@@ -1006,8 +1006,8 @@ label { color: var(--text-secondary); font-size: var(--fs-base); font-weight: 60
 
   /* Multi-column game/exam dashboards stack vertically on phones. */
   .game-dashboard {
-    grid-template-columns: 1fr !important;
-    grid-template-areas: "rank" "board" "main" !important;
+    grid-template-columns: 1fr;
+    grid-template-areas: "rank" "board" "main";
   }
 
   /* Prevent zoom on focus for iOS */
@@ -1840,7 +1840,7 @@ label { color: var(--text-secondary); font-size: var(--fs-base); font-weight: 60
 
 .seg button.on {
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
 }
 
 .icon-btn {
@@ -2120,21 +2120,26 @@ details > summary { cursor: pointer; padding: 0.3rem 0; }
    ========================================================================== */
 
 /* El escenario cubre toda la ventana: sin barra lateral ni título de la app. */
-.exam-stage {
-  position: fixed !important;
+.exam-card { grid-column: span 2; }
+.exam-head { justify-content: space-between; margin-bottom: 0.5rem; }
+
+/* Escenario: la tarjeta completa se vuelve la ventana entera. Las reglas de
+   la tarjeta se ganan por especificidad (.card.exam-stage), sin !important. */
+.card.exam-stage {
+  position: fixed;
   inset: 0;
   z-index: 800;
-  width: auto !important;
-  max-width: none !important;
-  margin: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   overflow-y: auto;
-  padding: clamp(0.6rem, 1.4vw, 1.6rem) !important;
-  background-color: var(--bg) !important;
-  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px) !important;
-  background-size: 16px 16px !important;
+  padding: clamp(0.6rem, 1.4vw, 1.6rem);
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+  background-size: 16px 16px;
 }
 .exam-stage > .row h2 {
   font-size: clamp(1.4rem, 2.4vw, 2.6rem);
@@ -2151,8 +2156,76 @@ details > summary { cursor: pointer; padding: 0.3rem 0; }
   height: 100vh;
   height: 100dvh;
 }
-.exam-stage > .row { flex: none; margin-bottom: 0.4rem !important; }
+.exam-stage > .exam-head { flex: none; margin-bottom: 0.4rem; }
 .exam-stage .game-dashboard { flex: 1 1 auto; min-height: 0; }
+
+/* Cuadrícula de juego: normal y escenario. */
+.game-dashboard {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.6fr) 2fr 1.6fr;
+  gap: clamp(0.5rem, 1.2vw, 1.5rem);
+  align-items: start;
+}
+.game-dashboard.is-stage {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "main clock" "main board" "main rank";
+  gap: clamp(0.5rem, 1.2vw, 1.4rem);
+  align-items: stretch;
+}
+.exam-main-col { display: flex; flex-direction: column; gap: clamp(0.35rem, 0.7vh, 1rem); }
+.game-dashboard.is-stage .exam-main-col { grid-area: main; min-height: 0; overflow: hidden; }
+.game-dashboard.is-stage .exam-clock { grid-area: clock; }
+.exam-board-col { display: flex; flex-direction: column; gap: 0.4rem; min-height: 0; }
+.game-dashboard.is-stage .exam-board-col { grid-area: board; }
+.board-plain {
+  width: 100%;
+  background: var(--bg-secondary);
+  padding: 5px;
+  border-radius: 18px;
+  border: 4px solid var(--line);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+.exam-progress-line {
+  justify-content: space-between;
+  color: var(--text);
+  font-weight: bold;
+  font-size: clamp(0.8rem, 1.3vw, 1.15rem);
+  padding: 0 0.2rem;
+}
+.exam-timer-track { flex: 1; height: clamp(10px, 1.5vh, 14px); background: rgba(0, 0, 0, 0.1); border: 2px solid var(--line); border-radius: 8px; overflow: hidden; }
+.exam-clock-fill { height: 100%; transition: width 1s linear; }
+
+/* Clasificación. */
+.exam-rank { padding: clamp(0.4rem, 1vw, 1rem); margin-bottom: 0; display: flex; flex-direction: column; gap: 0.4rem; border: 3px solid var(--line); }
+.exam-rank.is-stage { grid-area: rank; max-height: 30vh; overflow-y: auto; }
+.exam-rank-title { margin: 0 0 0.2rem 0; text-transform: uppercase; font-size: 0.65rem; opacity: 0.7; }
+.exam-rank-title.is-stage { font-size: clamp(0.8rem, 1.1vw, 1.2rem); }
+.exam-rank-list { display: grid; grid-template-columns: 1fr; gap: clamp(4px, 0.5vh, 8px); }
+.exam-rank-list.two-cols { grid-template-columns: 1fr 1fr; }
+.exam-rank-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: clamp(3px, 0.6vh, 6px) 6px;
+  background: var(--bg-secondary);
+  color: var(--text);
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  font-size: clamp(0.6rem, 1.1vw, 0.75rem);
+  box-shadow: none;
+  transition: background 0.3s ease, box-shadow 0.3s ease;
+}
+.exam-rank-item.is-active { background: var(--primary); color: #fff; border-color: var(--text); box-shadow: 0 8px 12px rgba(0, 0, 0, 0.2); }
+.exam-rank-item.is-stage { gap: 10px; padding: clamp(2px, 0.4vh, 6px) 10px; font-size: clamp(0.8rem, 2.1vh, 1.5rem); }
+.exam-rank-avatar { display: flex; align-items: center; }
+.exam-rank-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.exam-rank-name.is-stage { font-weight: 900; }
+.exam-rank-label { font-size: 0.55rem; opacity: 0.7; font-weight: 900; }
+.exam-rank-xp { font-weight: 900; font-variant-numeric: tabular-nums; }
+.exam-rank-dot { width: 8px; height: 8px; background: #fff; border-radius: 50%; }
 
 .exam-main > .card, .exam-main > .smallout { flex-shrink: 0; }
 
@@ -2205,11 +2278,11 @@ details > summary { cursor: pointer; padding: 0.3rem 0; }
 
 /* Pantallas angostas: se apila y vuelve a permitirse el desplazamiento. */
 @media (max-width: 900px) {
-  .exam-stage { display: block; height: auto; min-height: 100dvh; overflow-y: auto; }
-  .exam-stage .game-dashboard {
-    grid-template-columns: 1fr !important;
-    grid-template-rows: auto !important;
-    grid-template-areas: "clock" "main" "board" "rank" !important;
+  .card.exam-stage { display: block; height: auto; min-height: 100dvh; overflow-y: auto; }
+  .game-dashboard.is-stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    grid-template-areas: "clock" "main" "board" "rank";
   }
   .board-slot { container-type: normal; flex: none; }
   .board-frame { width: min(100%, 70vh); }
@@ -2806,3 +2879,22 @@ select.pill,
 }
 .paste-box h3 { margin-bottom: 0.3rem; }
 .paste-box textarea { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--fs-sm); }
+
+/* Accesibilidad (axe): textos de la barra lateral con contraste pleno en todos los temas. */
+.nav-group-label { opacity: 1; }
+.tab { opacity: 1; }
+.tab:not(.active) { color: var(--sidebar-text, #FBF6E9); }
+.nav-group-label { color: var(--sidebar-text, #FBF6E9); }
+.theme-picker { opacity: 1; }
+
+/* Celular: la cuadrícula de juego (no el escenario) se apila. Va después de la
+   base para ganarle por orden, con la misma especificidad. */
+@media (max-width: 768px) {
+  .game-dashboard {
+    grid-template-columns: 1fr;
+    grid-template-areas: "rank" "board" "main";
+  }
+}
+
+/* Encabezado del examen: los botones bajan de línea en vez de cortarse. */
+.exam-head > div { flex-wrap: wrap; justify-content: flex-end; min-width: 0; }

@@ -118,6 +118,7 @@ const FlowControl = ({ pickerItems = [] }) => {
                     </label>
                     <input
                         type="range"
+                        aria-label="Duración del código rojo en segundos"
                         min="10"
                         max="120"
                         step="5"

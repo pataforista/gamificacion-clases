@@ -149,6 +149,7 @@ const Picker = ({ onItemsChange, items = [] }) => {
 
                 <label>Opciones (una por línea)</label>
                 <textarea
+                    aria-label="Lista de alumnos o equipos"
                     value={inputText}
                     onChange={handleTextChange}
                     rows={6}
@@ -211,6 +212,7 @@ const Picker = ({ onItemsChange, items = [] }) => {
                 <div className="row" style={{ gap: '8px' }}>
                     <input
                         type="text"
+                        aria-label="Nombre de la lista"
                         value={rosterName}
                         onChange={e => setRosterName(e.target.value)}
                         placeholder="Nombre de la lista (ej. 2° A)"
