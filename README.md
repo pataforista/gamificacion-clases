@@ -1,6 +1,6 @@
 # Herramientas didácticas
 
-Aplicación web (PWA) para gamificar la clase: semáforo y código rojo, sorteo justo de turnos, equipos, mecánicas didácticas privadas, progreso RPG, examen grupal tipo concurso con tablero, trivia, ruleta, bingo, dados y orden por toque.
+Aplicación web (PWA) para gamificar la clase: semáforo y temporizador de silencio, sorteo justo de turnos, equipos, mecánicas didácticas privadas, progreso RPG, examen grupal tipo concurso con tablero, trivia, ruleta, bingo, dados y orden por toque.
 
 Funciona **sin internet** después de la primera carga y guarda todo **en el propio navegador** (no hay servidor ni cuentas).
 
@@ -8,24 +8,26 @@ Funciona **sin internet** después de la primera carga y guarda todo **en el pro
 
 La primera vez que se abre, una pantalla de bienvenida explica lo esencial en tres pasos (se puede volver a ver desde *Ayuda*). Cada herramienta muestra bajo su título una frase con para qué sirve, y el Examen grupal trae un examen de ejemplo con personajes al azar para probarlo en un minuto.
 
-1. Abre la app y escribe tu lista en **Sorteo** (un nombre por línea). Esa lista la usan Clase en vivo, Equipos, Ruleta, Trivia, Mecánicas y el Examen grupal.
-2. Para el **Examen grupal**, la lista del Sorteo son los *equipos*: escribe un equipo por línea, diseña o sube el examen (JSON), elige avatares y pulsa «Asignar turno».
-3. **Respaldo:** en *Progreso RPG → Exportar respaldo* descargas un `.json` con progreso, listas, títulos y tema; «Importar respaldo» lo restaura en otro equipo. Los exámenes se guardan aparte, en la biblioteca del Examen grupal (y se pueden exportar a JSON).
-4. La pestaña **Ayuda** explica cada herramienta paso a paso.
+El menú sigue el orden de una clase: **Preparar** (Mi grupo, Equipos) → **En clase** (Clase en vivo, Sorteo, Mecánicas) → **Juegos** (Examen grupal, Trivia, Ruleta, Bingo, Dados, Orden por toque) → **Seguimiento** (Progreso RPG, Respaldo).
+
+1. Escribe tu lista en **Mi grupo** (un nombre por línea). La usan todas las herramientas que eligen alumnos.
+2. Para el **Examen grupal**, reparte al grupo en **Equipos** y pulsa «Jugar el examen con estos equipos». Sin equipos formados, cada nombre de la lista juega por su cuenta. Elige las preguntas, los avatares y pulsa «Asignar turno».
+3. En **Respaldo**, «Exportar respaldo» descarga un `.json` con listas, equipos, participación, progreso, trivia, exámenes, títulos y tema; «Importar respaldo» lo restaura en otra computadora.
+4. **Ayuda** explica cada herramienta paso a paso y la abre con un clic.
 
 ### Atajos de teclado
 
 | Tecla | Acción |
 |---|---|
 | `1` `2` `3` | Semáforo verde / amarillo / rojo (fuera del Examen grupal) |
-| `R` | Activa o cierra el código rojo (30 s) |
+| `R` | Abre o cierra el temporizador de silencio (30 s) |
 | `1`–`9` | En el Examen grupal, responde la opción |
 | `Enter` / `Espacio` | En el Examen grupal, continúa tras la respuesta |
 | `Esc` | Cierra diálogos y el modo proyector |
 
-### Sorteo: ausentes y participación
+### Ausentes, ronda y participación
 
-En **Sorteo**, marca con un clic a quien no vino hoy: no sale en ninguna herramienta. Cada sorteo, respuesta de trivia y turno de Clase en vivo queda anotado en la tabla *Participación*, que se descarga en CSV.
+En **Mi grupo**, marca con un clic a quien no vino hoy: no sale en ninguna herramienta y la marca se borra sola al día siguiente. La ronda de turnos es una sola para Sorteo, Clase en vivo, Trivia y Mecánicas: nadie repite hasta que pasen todos. Cada sorteo, respuesta de trivia y turno de Clase en vivo queda anotado en la tabla *Participación*, que se descarga en CSV.
 
 ### Progreso por grupo
 
@@ -77,6 +79,6 @@ Está preparada para **Cloudflare Pages** (`wrangler.toml`, `public/_headers`, `
 - `src/App.jsx`: barra lateral, temas, atajos y montaje de módulos (los ya abiertos se conservan al cambiar de pestaña).
 - `src/components/`: un componente por herramienta.
 - `src/hooks/usePersistence.jsx`: estado guardado en `localStorage`, saneado al cargar o importar.
-- `src/utils/`: azar criptográfico con bolsa equilibrada (`rng.js`), biblioteca de exámenes en IndexedDB (`examStore.js`), barajado y sorpresas del examen.
+- `src/utils/`: azar criptográfico con rondas sin repetición (`rng.js`), biblioteca de exámenes en IndexedDB (`examStore.js`), barajado y sorpresas del examen.
 - `public/sounds`, `public/personajes`: audio y avatares locales (se precachean para uso offline).
 - `tests/e2e/`: pruebas de Playwright.

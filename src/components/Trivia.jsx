@@ -1,10 +1,11 @@
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import confetti from 'canvas-confetti';
-import { RNG, cleanLines } from '../utils/rng';
+import { Play, Eye, RotateCcw } from 'lucide-react';
+import { RNG, RONDA_TURNOS, cleanLines } from '../utils/rng';
 import { useNotifications } from './NotificationContext';
 import { useAudio } from './AudioContext';
 import { usePersistence } from '../hooks/usePersistence';
-import { sumarParticipacion } from '../utils/participacion';
+import { anotar } from '../utils/participacion';
 
 const DEFAULT_QUESTIONS = [
   { q: '¿Cuál es el hueso más largo del cuerpo humano?', a: 'Fémur' },
@@ -31,14 +32,17 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
   const { alert, notify } = useNotifications();
   const audio = useAudio();
   const { state, updateState } = usePersistence();
+  const { playSFX } = audio;
 
-  // El banco se guarda en el estado persistente: antes se perdía al cambiar
-  // de pestaña o recargar.
-  const [inputQA, setInputQA] = useState(() => (typeof state.triviaQA === 'string' ? state.triviaQA : DEFAULT_QA_TEXT));
-  const [questions, setQuestions] = useState(() => parseQA(inputQA));
+  // El banco vive en el estado persistente (así un respaldo importado se ve al
+  // momento); null significa «las preguntas de ejemplo».
+  const inputQA = state.triviaQA ?? DEFAULT_QA_TEXT;
+  const questions = useMemo(() => parseQA(inputQA), [inputQA]);
+  const ignoradas = cleanLines(inputQA).length - questions.length;
   const [seconds, setSeconds] = useState(DEFAULT_SECONDS);
   const [timeLeft, setTimeLeft] = useState(null);
-  const [active, setActive] = useState(false);
+  const [roundSecs, setRoundSecs] = useState(DEFAULT_SECONDS); // tiempo de la pregunta en curso
+  const [graded, setGraded] = useState(null); // null | 'ok' | 'mal'
   const [currentQ, setCurrentQ] = useState(null);
   const [student, setStudent] = useState(null);
   const [showAnswer, setShowAnswer] = useState(false);
@@ -65,13 +69,12 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
     if (timeLeft == null || !timerRef.current) return;
     if (timeLeft === 0) {
       stopTimer();
-      setActive(false);
-      audio.playSFX('buzzer');
+      playSFX('buzzer');
       if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
     } else if (timeLeft <= 4) {
-      audio.playSFX('tick');
+      playSFX('tick');
     }
-  }, [timeLeft, stopTimer, audio]);
+  }, [timeLeft, stopTimer, playSFX]);
 
   useEffect(() => () => stopTimer(), [stopTimer]);
 
@@ -92,213 +95,142 @@ const Trivia = ({ pickerItems = [], isActive = true }) => {
 
   const pickQuestion = async () => {
     if (questions.length === 0) {
-      return await alert('Sin preguntas', 'Agrega preguntas en el formato: pregunta|respuesta (una por línea).');
+      return await alert('Sin preguntas', 'Agrega preguntas en el banco: pregunta | respuesta, una por línea.');
     }
 
     stopTimer();
     setShowAnswer(false);
-    setActive(true);
+    setGraded(null);
 
     // Pick a question via balanced bag (no repeats until all seen)
     const qKey = RNG.keyFromItems('trivia-q', questions.map(q => q.q));
     const qIdx = RNG.pickBalancedIndex(questions.length, qKey);
     setCurrentQ(questions[qIdx]);
 
-    // Pick a student via balanced bag too
-    if (pickerItems.length > 0) {
-      const sKey = RNG.keyFromItems('trivia-student', pickerItems);
-      const sIdx = RNG.pickBalancedIndex(pickerItems.length, sKey);
-      setStudent(pickerItems[sIdx]);
-    } else {
-      setStudent(null);
-    }
+    // El alumno sale de la misma ronda que Sorteo y Clase en vivo.
+    const alumno = RNG.pickFair(pickerItems, RONDA_TURNOS);
+    setStudent(alumno);
+    updateState(anotar(alumno, 'salidas'));
 
+    setRoundSecs(seconds);
     startTimer(seconds);
-    audio.playSFX('click');
+    playSFX('click');
     if (navigator.vibrate) navigator.vibrate(80);
   };
 
-  const handleCorrect = () => {
+  const calificar = (bien) => {
     stopTimer();
-    setActive(false);
     setShowAnswer(true);
-    setScore(s => ({ ...s, correct: s.correct + 1 }));
-    if (student) updateState(prev => ({ participacion: sumarParticipacion(prev.participacion, student, 'aciertos') }));
-    confetti({ particleCount: 80, spread: 50, origin: { x: 0.5, y: 0.4 } });
-    if (navigator.vibrate) navigator.vibrate([60, 30, 60]);
-    audio.playSFX('correct');
-    notify(RNG.getFlavor('correct'), 'achievement', '✅');
+    setGraded(bien ? 'ok' : 'mal');
+    setScore(s => (bien ? { ...s, correct: s.correct + 1 } : { ...s, wrong: s.wrong + 1 }));
+    updateState(anotar(student, bien ? 'aciertos' : 'fallos'));
+    playSFX(bien ? 'correct' : 'incorrect');
+    if (navigator.vibrate) navigator.vibrate(bien ? [60, 30, 60] : [200]);
+    if (bien) confetti({ particleCount: 80, spread: 50, origin: { x: 0.5, y: 0.4 } });
+    notify(RNG.getFlavor(bien ? 'correct' : 'wrong'), 'result', bien ? '✅' : '❌');
   };
 
-  const handleWrong = () => {
+  const verRespuesta = () => {
     stopTimer();
-    setActive(false);
     setShowAnswer(true);
-    setScore(s => ({ ...s, wrong: s.wrong + 1 }));
-    if (student) updateState(prev => ({ participacion: sumarParticipacion(prev.participacion, student, 'fallos') }));
-    if (navigator.vibrate) navigator.vibrate([200]);
-    audio.playSFX('incorrect');
-    notify(RNG.getFlavor('wrong'), 'xp', '❌');
   };
 
   const resetAll = () => {
     stopTimer();
-    setActive(false);
     setCurrentQ(null);
     setStudent(null);
     setShowAnswer(false);
     setTimeLeft(null);
+    setGraded(null);
     setScore({ correct: 0, wrong: 0 });
   };
 
-  const handleQAChange = (e) => {
-    setInputQA(e.target.value);
-    setQuestions(parseQA(e.target.value));
-    updateState({ triviaQA: e.target.value });
-  };
-
-  const timerPct = timeLeft != null && seconds > 0 ? (timeLeft / seconds) * 100 : 100;
-
+  const timerPct = timeLeft != null ? Math.min(100, (timeLeft / roundSecs) * 100) : 100;
+  const nivel = timerPct > 50 ? 'hi' : timerPct > 25 ? 'mid' : 'lo';
   const total = score.correct + score.wrong;
 
   return (
     <div className="grid">
       {/* Left: active question */}
-      <div className="card card-main compartido-3" >
-        <h2>Trivia relámpago</h2>
-        <p className="muted compartido-6" >Desafío de preguntas rápidas con temporizador para dinamizar la participación individual.</p>
-
-        {/* Score bar */}
-        <div className="row trivia-1" >
-          <span className="pill trivia-2" >
-            ✓ {score.correct}
-          </span>
-          <span className="pill trivia-3" >
-            ✗ {score.wrong}
-          </span>
-          {total > 0 && (
-            <span className="muted compartido-18" >
-              {Math.round((score.correct / total) * 100)}% correctas
-            </span>
-          )}
+      <div className="card card-main compartido-3">
+        <div className="card-head">
+          <h2>Pregunta en juego</h2>
+          <div className="row trivia-score" aria-label="Marcador">
+            <span className="pill trivia-2">✓ {score.correct}</span>
+            <span className="pill trivia-3">✗ {score.wrong}</span>
+            {total > 0 && <span className="muted">{Math.round((score.correct / total) * 100)}% correctas</span>}
+          </div>
         </div>
 
-        {/* Timer bar */}
-        {timeLeft != null && (
-          <div className="compartido-6" >
-            <div className="health-container tier-${timerPct > 50 ? 'hi' : timerPct > 25 ? 'mid' : 'lo'}">
-              <div className={`health-bar w-${Math.round(timerPct)}`} />
-              <div className={`health-text ${timerPct < 30 ? 'ink' : 'paper'}`}>
-                {timeLeft}s
-              </div>
-            </div>
+        {timeLeft != null && !graded && (
+          <div className={`health-container compartido-6 tier-${nivel}`}>
+            <div className={`health-bar w-${Math.round(timerPct)}`} />
+            <div className="health-text"><span className="health-value">{timeLeft === 0 ? '¡Tiempo!' : `${timeLeft} s`}</span></div>
           </div>
         )}
 
-        {/* Question display */}
-        <div className="trivia-4" >
+        <div className="trivia-4">
           {currentQ ? (
             <>
-              {student && (
-                <div
-                  className="pill trivia-5"
-                  
-                >
-                  👤 {student}
-                </div>
-              )}
-
-              <div className="exam-question">
-                {currentQ.q}
-              </div>
-
-              {showAnswer ? (
-                <div
-                  className="smallout correct trivia-6"
-                  
-                >
-                  ✅ {currentQ.a}
-                </div>
-              ) : active ? (
-                <div className="row compartido-7" >
-                  <button className="btn good compartido-8" onClick={handleCorrect} >
-                    ✓ Correcto
-                  </button>
-                  <button className="btn danger compartido-8" onClick={handleWrong} >
-                    ✗ Incorrecto
-                  </button>
-                  <button className="btn" onClick={() => { setShowAnswer(true); stopTimer(); setActive(false); }}>
-                    Ver respuesta
-                  </button>
-                </div>
-              ) : (
-                <div className="row compartido-7" >
-                  <button className="btn good compartido-11" onClick={handleCorrect} >
-                    ✓ Correcto
-                  </button>
-                  <button className="btn danger compartido-11" onClick={handleWrong} >
-                    ✗ Incorrecto
-                  </button>
+              {student && <div className="trivia-student">Responde: <strong>{student}</strong></div>}
+              <div className="trivia-question">{currentQ.q}</div>
+              {showAnswer && <div className="smallout correct trivia-6">{currentQ.a}</div>}
+              {!graded && (
+                <div className="row compartido-7">
+                  {!showAnswer && (
+                    <button className="btn compartido-8" onClick={verRespuesta}><Eye size={16} aria-hidden /> Ver respuesta</button>
+                  )}
+                  <button className="btn good compartido-8" onClick={() => calificar(true)}>✓ Correcto</button>
+                  <button className="btn danger compartido-8" onClick={() => calificar(false)}>✗ Incorrecto</button>
                 </div>
               )}
             </>
           ) : (
-            <div
-              className="smallout trivia-7"
-              
-            >
-              Pulsa "Nueva pregunta" para comenzar
-            </div>
+            <div className="smallout trivia-7">Elige el tiempo y pulsa «Nueva pregunta».</div>
           )}
         </div>
 
         <div className="divider" />
 
-        <div className="row compartido-7" >
-          <button
-            className="btn primary compartido-8"
-            onClick={pickQuestion}
-            
-          >
-            Nueva pregunta
-          </button>
-          <button className="btn" onClick={resetAll}>Reiniciar</button>
+        <div className="row">
+          <span className="muted">Tiempo por pregunta:</span>
+          <div className="seg" role="group" aria-label="Tiempo por pregunta">
+            {[15, 30, 45, 60].map(s => (
+              <button key={s} type="button" aria-pressed={seconds === s} onClick={() => setSeconds(s)}>{s} s</button>
+            ))}
+          </div>
         </div>
-
-        {/* Timer setting */}
-        <div className="row trivia-8" >
-          <span className="muted compartido-18" >Tiempo:</span>
-          {[15, 30, 45, 60].map(s => (
-            <button
-              key={s}
-              className={`btn timer-option${seconds === s ? ' primary' : ''}`}
-              onClick={() => setSeconds(s)}
-            >
-              {s}s
-            </button>
-          ))}
+        <div className="row card-actions">
+          <button className={`btn compartido-8${currentQ && !graded ? '' : ' primary'}`} onClick={pickQuestion}>
+            <Play size={16} aria-hidden /> Nueva pregunta
+          </button>
+          <button className="btn" onClick={resetAll} disabled={!currentQ && total === 0}><RotateCcw size={16} aria-hidden /> Reiniciar marcador</button>
         </div>
       </div>
 
       {/* Right: question bank editor */}
       <div className="card card-quiet">
         <h2>Banco de preguntas ({questions.length})</h2>
-        <p className="muted compartido-6" >Gestiona el contenido del juego editando la lista de preguntas y respuestas.</p>
-        <div className="smallout compartido-20" >
-          Formato: <code className="compartido-9" >pregunta|respuesta</code> (una por línea)
-        </div>
+        <label htmlFor="trivia-banco">Una por línea: <code className="compartido-9">pregunta | respuesta</code></label>
         <textarea
+          id="trivia-banco"
           aria-label="Banco de preguntas"
           value={inputQA}
-          onChange={handleQAChange}
-          rows={14} className="trivia-9" 
-          placeholder="¿Cuál es el hueso más largo?|Fémur&#10;¿Cuántos pares craneales hay?|12"
+          onChange={(e) => updateState({ triviaQA: e.target.value })}
+          rows={14}
+          className="trivia-9"
+          placeholder={'¿Cuál es el hueso más largo? | Fémur\n¿Cuántos pares craneales hay? | 12'}
         />
+        {ignoradas > 0 && (
+          <p className="field-warn" role="status">
+            {ignoradas} línea(s) no se usan: les falta el «|» entre pregunta y respuesta.
+          </p>
+        )}
 
         {questions.length > 0 && (
           <>
             <div className="divider" />
-            <h2>Vista previa</h2>
+            <h3>Así se leen</h3>
             <div
               role="region"
               aria-label="Vista previa de preguntas"

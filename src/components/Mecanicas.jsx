@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { RNG } from '../utils/rng';
+import { RNG, RONDA_TURNOS } from '../utils/rng';
+import { anotar } from '../utils/participacion';
+import { descargarCSV } from '../utils/descargar';
 import { usePersistence } from '../hooks/usePersistence';
 import {
   MECANICAS, CATEGORIAS, NIVELES, MODALIDADES, CATEGORIA_IDS,
@@ -80,11 +82,12 @@ const Mecanicas = ({ pickerItems = [] }) => {
   const sortearAlumno = () => {
     if (!actual) return;
     if (pickerItems.length === 0) {
-      setAviso('La lista de clase está vacía. Agrégala en la pestaña Sorteo.');
+      setAviso('No hay alumnos disponibles. Revisa la lista en Mi grupo.');
       return;
     }
     setAviso('');
-    const alumno = RNG.pick(pickerItems, RNG.keyFromItems('mecanicas-alumno', pickerItems));
+    const alumno = RNG.pickFair(pickerItems, RONDA_TURNOS);
+    updateState(anotar(alumno, 'salidas'));
     setActual({ ...actual, alumno });
   };
 
@@ -119,20 +122,15 @@ const Mecanicas = ({ pickerItems = [] }) => {
     const filas = [['hora', 'nivel', 'mecanica', 'alumno', 'resultado'],
       ...[...registro].reverse().map(r => [r.hora, r.nivel, r.mecanica, r.alumno, r.resultado])];
     const csv = filas.map(f => f.map(csvCell).join(',')).join('\n');
-    const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'registro-mecanicas.csv';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    descargarCSV('registro-mecanicas.csv', '\uFEFF' + csv);
   };
 
   const rotuloFase = { piensa: 'Piensen en dupla', habla: 'Tiempo', fin: 'Tiempo terminado' };
 
   return (
     <div className="grid">
-      <div className="card">
-        <h2>Mecánicas</h2>
+      <div className="card card-main">
+        <h2>Dinámica para esta lámina</h2>
         <p className="muted">
           Herramienta privada: no se proyecta nada. Sortea, lee la consigna en voz alta y da el tiempo.
         </p>
@@ -185,12 +183,12 @@ const Mecanicas = ({ pickerItems = [] }) => {
               {timer
                 ? <button type="button" className="btn" onClick={detener}>Detener tiempo</button>
                 : <button type="button" className="btn primary" onClick={iniciar}>Iniciar tiempo</button>}
-              <button type="button" className="btn" onClick={sortearAlumno}>¿Quién?</button>
+              <button type="button" className="btn" onClick={sortearAlumno}>¿Quién participa?</button>
               <button type="button" className="btn" onClick={siguienteLamina}>Siguiente lámina</button>
             </div>
             <div className="mec-acciones">
               <button type="button" className="btn good" onClick={() => cerrar('hecho')}>Hecho</button>
-              <button type="button" className="btn" onClick={() => cerrar('pasó')}>Pasó</button>
+              <button type="button" className="btn" onClick={() => cerrar('omitida')}>No se usó</button>
             </div>
           </>
         )}

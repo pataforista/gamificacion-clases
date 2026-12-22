@@ -1,6 +1,8 @@
 import { useState, useEffect, useContext, createContext, useCallback } from 'react';
 
 import { DEFAULT_MECANICAS, CATEGORIA_IDS, EXTRA_IDS, NIVELES } from '../data/mecanicas';
+import { DEMO_LIST } from '../utils/participacion';
+import { hoy } from '../utils/descargar';
 
 const STORAGE_KEY = "quickrand_state";
 
@@ -10,7 +12,7 @@ const DEFAULT_STATE = {
     badges: [],
     traffic: "green",
     rollHistory: [],
-    pickerItems: ["Opción A", "Opción B", "Opción C", "Opción D"],
+    pickerItems: DEMO_LIST,
     savedRosters: [], // [{ id, name, items: string[] }] — listas de clase guardadas
     redCodeEndTime: null,
     isRedCodeActive: false,
@@ -20,6 +22,14 @@ const DEFAULT_STATE = {
     mecanicas: DEFAULT_MECANICAS, // configuración del Sorteo de mecánicas
     lastReset: null,
     ausentes: [],            // alumnos que no vinieron hoy (no salen en el sorteo)
+    ausentesFecha: null,     // día al que corresponden: al día siguiente se borran
+    sonidoSilencio: true,    // música y aviso del temporizador de silencio
+    currentLeader: "",       // líder del día
+    equipos: [],             // [{ nombre, integrantes: string[] }] — último reparto
+    examenFuente: 'auto',    // quién juega el examen: 'auto' | 'equipos' | 'lista'
+    triviaQA: null,          // banco de trivia (null = preguntas de ejemplo)
+    ruletaTexto: null,       // opciones propias de la ruleta (null = lista del grupo)
+    bingo: { max: 30, sacados: [] },
     participacion: {},       // { [nombre]: { salidas, aciertos, fallos } }
     gruposRPG: {},           // progreso guardado de cada grupo que no está activo
     grupoActivo: 'General',  // grupo cuyo XP, energía e insignias están en pantalla
@@ -51,6 +61,20 @@ const gruposSan = (v) => {
     return out;
 };
 
+const equiposSan = (v) => (Array.isArray(v) ? v : [])
+    .filter(e => e && typeof e === 'object' && typeof e.nombre === 'string' && Array.isArray(e.integrantes))
+    .map(e => ({ nombre: e.nombre, integrantes: e.integrantes.filter(x => typeof x === 'string') }));
+
+export const RANGOS_BINGO = [20, 30, 50, 75, 90];
+const bingoSan = (v) => {
+    const max = RANGOS_BINGO.includes(v?.max) ? v.max : 30;
+    const nums = Array.isArray(v?.sacados) ? v.sacados.filter(n => Number.isInteger(n) && n >= 1 && n <= max) : [];
+    return { max, sacados: [...new Set(nums)] };
+};
+
+// Las ausencias valen solo para el día en que se marcaron.
+const ausentesDeHoy = (s) => (s.ausentesFecha === hoy() ? s.ausentes : []);
+
 // Un respaldo importado o un localStorage dañado con tipos inesperados (p. ej.
 // `badges` que no es lista) tumbaría la app en cada arranque, porque el estado
 // se vuelve a guardar tal cual. Se corrigen los tipos campo por campo.
@@ -78,13 +102,19 @@ const sanitize = (raw) => {
         extras: sub(mec.extras, EXTRA_IDS, DEFAULT_MECANICAS.extras),
         pensarAntes: typeof mec.pensarAntes === 'boolean' ? mec.pensarAntes : DEFAULT_MECANICAS.pensarAntes,
     };
-    s.ausentes = strList(s.ausentes);
+    s.ausentes = ausentesDeHoy({ ausentesFecha: s.ausentesFecha, ausentes: strList(s.ausentes) });
+    s.sonidoSilencio = s.sonidoSilencio !== false;
+    s.currentLeader = typeof s.currentLeader === 'string' ? s.currentLeader : '';
+    s.equipos = equiposSan(s.equipos);
+    if (!['auto', 'equipos', 'lista'].includes(s.examenFuente)) s.examenFuente = 'auto';
+    if (typeof s.ruletaTexto !== 'string') s.ruletaTexto = null;
+    s.bingo = bingoSan(s.bingo);
     s.participacion = participacionSan(s.participacion);
     s.gruposRPG = gruposSan(s.gruposRPG);
     s.grupoActivo = typeof s.grupoActivo === 'string' && s.grupoActivo.trim() ? s.grupoActivo.trim().slice(0, 40) : 'General';
     s.customTitle = typeof s.customTitle === 'string' ? s.customTitle : '';
     s.customSubtitle = typeof s.customSubtitle === 'string' ? s.customSubtitle : '';
-    if (s.triviaQA !== undefined && typeof s.triviaQA !== 'string') delete s.triviaQA;
+    if (typeof s.triviaQA !== 'string') s.triviaQA = null;
     // Un "código rojo" que ya venció (p. ej. se cerró la pestaña a mitad) no
     // debe reaparecer al abrir la app.
     if (!s.isRedCodeActive || !num(s.redCodeEndTime, 0) || s.redCodeEndTime < Date.now()) {
@@ -117,6 +147,17 @@ export const PersistenceProvider = ({ children }) => {
         }
     }, [state]);
 
+    // Si la app se queda abierta de un día para otro, las ausencias de ayer se
+    // quitan al volver a ella.
+    useEffect(() => {
+        const revisar = () => {
+            if (document.visibilityState !== 'visible') return;
+            setState(prev => (prev.ausentes.length > 0 && prev.ausentesFecha !== hoy() ? { ...prev, ausentes: [] } : prev));
+        };
+        document.addEventListener('visibilitychange', revisar);
+        return () => document.removeEventListener('visibilitychange', revisar);
+    }, []);
+
     // Acepta un objeto o una función (prev => cambios) para actualizar a partir
     // del estado más reciente, sin depender de una copia vieja.
     const updateState = useCallback((updates) => {
@@ -134,30 +175,23 @@ export const PersistenceProvider = ({ children }) => {
         }));
     }, []);
 
-    // Reinicia el progreso del grupo activo. La participación, los demás grupos
-    // y la lista se conservan; los ausentes del día se borran si no es preserveRoster.
-    const resetState = useCallback((preserveRoster = false) => {
+    // Reinicia SOLO el progreso del grupo activo. Lista, participación, banco de
+    // trivia, equipos y demás grupos no se tocan.
+    const resetProgress = useCallback(() => {
         setState((prev) => {
             const activo = prev.grupoActivo || 'General';
+            const vacio = { xp: 0, health: 100, badges: [] };
             return {
-                ...DEFAULT_STATE,
-                pickerItems: preserveRoster ? prev.pickerItems : DEFAULT_STATE.pickerItems,
-                savedRosters: preserveRoster ? (prev.savedRosters || []) : [],
-                customTitle: preserveRoster ? prev.customTitle : "",
-                customSubtitle: preserveRoster ? prev.customSubtitle : "",
-                rpgMode: prev.rpgMode,
-                mecanicas: prev.mecanicas,
-                ausentes: preserveRoster ? (prev.ausentes || []) : [],
-                participacion: prev.participacion || {},
-                grupoActivo: activo,
-                gruposRPG: { ...(prev.gruposRPG || {}), [activo]: { xp: 0, health: 100, badges: [] } },
+                ...prev,
+                ...vacio,
+                gruposRPG: { ...(prev.gruposRPG || {}), [activo]: vacio },
                 lastReset: new Date().toISOString(),
             };
         });
     }, []);
 
     return (
-        <PersistenceContext.Provider value={{ state, updateState, resetState, importState }}>
+        <PersistenceContext.Provider value={{ state, updateState, resetProgress, importState }}>
             {children}
         </PersistenceContext.Provider>
     );

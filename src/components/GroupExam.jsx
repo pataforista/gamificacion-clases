@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Music, Volume2, VolumeX, Square, X, Maximize2, Minimize2, Upload, PencilRuler, Copy, Play, Pencil, Trash2, Plus, Save, Download, ArrowLeft, ImagePlus, RotateCcw } from 'lucide-react';
+import { Music, Volume2, VolumeX, Square, X, Maximize2, Minimize2, Upload, PencilRuler, Copy, Play, Users, ClipboardPaste, Eye, Pencil, Trash2, Plus, Save, Download, ArrowLeft, ImagePlus, RotateCcw } from 'lucide-react';
 import { useNotifications } from './NotificationContext';
 import { useAudio, WAITING_TRACKS } from './AudioContext';
 import { RNG } from '../utils/rng';
@@ -14,6 +14,9 @@ import { MaybeFit } from './AutoFit';
 import AvatarSelector from './AvatarSelector';
 import { listExams, getExam, saveExam, deleteExam } from '../utils/examStore';
 import { parseExamText } from '../utils/examText';
+import { descargarCSV, descargarJSON, hoy } from '../utils/descargar';
+import { csvDe, esListaDemo } from '../utils/participacion';
+import { usePersistence } from '../hooks/usePersistence';
 
 // Proporción de altura de pregunta y opciones en el escenario: el largo del texto,
 // redondeado a decenas (clases .grow-N en index.css).
@@ -27,7 +30,6 @@ const AJUSTES_DEFAULT = {
     jokers: true,
     suspense: true,
     duration: 25,
-    quickMode: false,
     shuffleQuestions: false,
     shuffleOptions: true,
 };
@@ -39,6 +41,8 @@ const cargarAjustes = () => {
         for (const k of Object.keys(AJUSTES_DEFAULT)) {
             if (typeof guardados[k] === typeof AJUSTES_DEFAULT[k]) out[k] = guardados[k];
         }
+        // «Modo rápido» era lo mismo que jugar sin temporizador.
+        if (guardados.quickMode === true) out.timer = false;
         if (out.duration < 5 || out.duration > 120) out.duration = AJUSTES_DEFAULT.duration;
         return out;
     } catch {
@@ -59,6 +63,18 @@ a) 10
 *b) 12
 c) 31
 d) 8`;
+
+const PLANTILLA_JSON = `{
+  "questions": [
+    {
+      "text": "¿Pregunta?",
+      "image": "https://ejemplo.com/imagen.png",
+      "options": ["A", "B", "C", "D"],
+      "correctIndex": 0,
+      "explanation": "Retroalimentación de la pregunta."
+    }
+  ]
+}`;
 
 // Helper: detect whether an avatar value is an image (path/data) or an emoji
 const isImageAvatar = (value) =>
@@ -85,6 +101,21 @@ const DEMO_QUESTIONS = [
         explanation: "La insulina, producida por las células beta del páncreas.",
     },
 ];
+
+// Un tablero con más fichas que estas ya no se lee en el proyector.
+const MAX_EQUIPOS = 12;
+const EQUIPOS_EJEMPLO = ['Equipo 1', 'Equipo 2', 'Equipo 3', 'Equipo 4'];
+
+// Con lo que abre el editor la primera vez: enseña cómo va llena una pregunta.
+const PREGUNTA_MODELO = {
+    text: "¿Cuál es el órgano más grande del cuerpo humano?",
+    options: ["El corazón", "El hígado", "La piel", "Los pulmones"],
+    correctIndex: 2,
+    explanation: "La piel es el órgano más grande del cuerpo humano, cubriendo toda la superficie externa.",
+};
+const firma = (name, questions) => JSON.stringify([name, questions]);
+
+const PREGUNTA_VACIA = () => ({ text: "", options: ["Opción A", "Opción B", "Opción C", "Opción D"], correctIndex: 0, explanation: "" });
 
 const emptyJokers = () => ({ fifty: false, shield: false, freeze: false });
 
@@ -130,9 +161,22 @@ const readImageAsDataURL = (file, maxDim = 1200, quality = 0.85) =>
 const GroupExam = ({ pickerItems = [], isActive = true }) => {
     const { alert, confirm, notify } = useNotifications();
     const audio = useAudio();
+    const { state, updateState } = usePersistence();
 
-    // Nombres de equipo únicos para este módulo (ver dedupeTeamNames arriba).
-    const liveTeams = useMemo(() => dedupeTeamNames(pickerItems), [pickerItems]);
+    // ¿Quién juega? Los equipos formados en «Equipos» o, si no hay, cada nombre
+    // de la lista. Sin lista propia se usan equipos de ejemplo.
+    const equiposFormados = useMemo(
+        () => state.equipos.filter(e => e.integrantes.length > 0), [state.equipos]);
+    const usaEquipos = equiposFormados.length > 0 && state.examenFuente !== 'lista';
+    const liveTeams = useMemo(() => dedupeTeamNames(
+        usaEquipos ? equiposFormados.map((e, i) => e.nombre.trim() || `Equipo ${i + 1}`)
+            : pickerItems.length === 0 || esListaDemo(pickerItems) ? EQUIPOS_EJEMPLO
+                : pickerItems
+    ), [usaEquipos, equiposFormados, pickerItems]);
+    const integrantesVivos = useMemo(() => (usaEquipos
+        ? Object.fromEntries(liveTeams.map((n, i) => [n, equiposFormados[i].integrantes]))
+        : {}), [usaEquipos, liveTeams, equiposFormados]);
+    const [integrantes, setIntegrantes] = useState({}); // fijados al empezar la partida
     // El módulo sigue montado al cambiar de pestaña: si durante una partida se
     // edita la lista del Sorteo, los equipos en juego no deben cambiar (el
     // marcador, los avatares y el tablero van por nombre). Se fijan al pasar
@@ -153,7 +197,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     const [activeTeam, setActiveTeam] = useState(null);
     const [roboTeam, setRoboTeam] = useState(null);
     const [feedback, setFeedback] = useState(null);
-    const [showGuide, setShowGuide] = useState(false);
+    const [showPaste, setShowPaste] = useState(false);
     const [showMusicMenu, setShowMusicMenu] = useState(false);
 
     // Game show settings
@@ -176,14 +220,22 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     const [wager, setWager] = useState(0);
     const [wagerConfirmed, setWagerConfirmed] = useState(false);
 
-    const [editedQuestions, setEditedQuestions] = useState([
-        {
-            text: "¿Cuál es el órgano más grande del cuerpo humano?",
-            options: ["El corazón", "El hígado", "La piel", "Los pulmones"],
-            correctIndex: 2,
-            explanation: "La piel es el órgano más grande del cuerpo humano, cubriendo toda la superficie externa."
-        }
-    ]);
+    const [editedQuestions, setEditedQuestions] = useState([PREGUNTA_MODELO]);
+    // Última versión guardada (o recién abierta) del editor, para avisar antes
+    // de perder cambios.
+    const [guardado, setGuardado] = useState(() => firma('', [PREGUNTA_MODELO]));
+    const hayCambios = firma(examName, editedQuestions) !== guardado;
+    const abrirPreguntas = (questions, name = '', id = null, yaGuardado = true) => {
+        setEditedQuestions(questions);
+        setExamName(name);
+        setCurrentExamId(id);
+        setGuardado(yaGuardado ? firma(name, questions) : '');
+    };
+    const puedeReemplazar = async () => !hayCambios || confirm(
+        'Hay preguntas sin guardar',
+        'Si continúas se pierden las preguntas que escribiste y no guardaste en tus exámenes.',
+        'Continuar sin guardar',
+    );
 
     const [teamAvatars, setTeamAvatars] = useState({});
     const [setupPhase, setSetupPhase] = useState('upload'); // upload, edit, avatar, game
@@ -191,6 +243,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     const teams = inMatch && lockedTeams ? lockedTeams : liveTeams;
     useEffect(() => {
         setLockedTeams(inMatch ? liveTeams : null);
+        if (inMatch) setIntegrantes(integrantesVivos);
         // Sólo al entrar o salir de la partida, no con cada cambio de la lista.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [inMatch]);
@@ -200,10 +253,6 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     const [zoom, setZoom] = useState(null); // momento de zoom al tablero: { team, scores, caption, event, pendingTile }
     const zoomTimers = useRef([]);
     const projFsRef = useRef(false); // true si el escenario pidió pantalla completa
-
-    // Audio volume control
-    const [isMuted, setIsMuted] = useState(false);
-    const prevVolume = useRef(audio.volume ?? 0.7);
 
     const timerRef = useRef(null);
     const handleTimeOutRef = useRef(null);
@@ -216,22 +265,29 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         roboTimeoutRef.current = null;
     };
     const audioRef = useRef(audio);
+    // Cambia al empezar o cerrar una partida: lo que quedó esperando (el redoble
+    // de suspenso, un aplauso) comprueba que siga siendo la misma.
+    const partidaRef = useRef(0);
 
     const validateExamJSON = (data) => {
-        if (!data.questions || !Array.isArray(data.questions)) {
+        if (!data || !data.questions || !Array.isArray(data.questions)) {
             throw new Error("El archivo debe contener una lista llamada 'questions'.");
         }
         if (data.questions.length === 0) {
             throw new Error("La lista 'questions' no puede estar vacía.");
         }
         data.questions.forEach((q, idx) => {
-            if (!q.text || typeof q.text !== 'string') {
+            if (!q || typeof q.text !== 'string' || !q.text.trim()) {
                 throw new Error(`La pregunta ${idx + 1} no tiene un texto válido.`);
             }
             if (!q.options || !Array.isArray(q.options) || q.options.length < 2) {
                 throw new Error(`La pregunta ${idx + 1} debe tener al menos 2 opciones.`);
             }
-            if (typeof q.correctIndex !== 'number' || q.correctIndex < 0 || q.correctIndex >= q.options.length) {
+            const vacia = q.options.findIndex(o => String(o ?? '').trim() === '');
+            if (vacia !== -1) {
+                throw new Error(`La opción ${vacia + 1} de la pregunta ${idx + 1} está vacía.`);
+            }
+            if (!Number.isInteger(q.correctIndex) || q.correctIndex < 0 || q.correctIndex >= q.options.length) {
                 throw new Error(`La pregunta ${idx + 1} tiene un 'correctIndex' inválido (${q.correctIndex}). Debe corresponder al índice de una de sus opciones (0 a ${q.options.length - 1}).`);
             }
             if (q.image != null && typeof q.image !== 'string') {
@@ -276,6 +332,10 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     };
 
     const resetScoreboards = () => {
+        partidaRef.current++;
+        RNG.resetRonda('examen');
+        RNG.resetRonda('rebote');
+        setIsRevealing(false);
         const initialScores = {};
         const initialVisual = {};
         const initialJokers = {};
@@ -291,6 +351,39 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         setStreaks({});
         clearZoom();
     };
+
+    // Un solo camino para arrancar, vengan de donde vengan las preguntas.
+    const empezarPartida = (questions) => {
+        setExam(buildExam(questions));
+        setCurrentQuestion(0);
+        setFeedback(null);
+        setActiveTeam(null);
+        setRoboTeam(null);
+        resetScoreboards();
+        audio.playSFX('intro');
+        setSetupPhase('avatar');
+    };
+
+    const cerrarPartida = () => {
+        partidaRef.current++;
+        setIsRevealing(false);
+        setFeedback(null);
+        setActiveTeam(null);
+        setRoboTeam(null);
+        clearZoom();
+        setExam(null);
+        setSetupPhase('upload');
+    };
+
+    // Recargar o cerrar la ventana a media partida, o con preguntas sin guardar,
+    // pide confirmación al navegador.
+    const enRiesgo = hayCambios || (setupPhase === 'game' && currentQuestion !== -1);
+    useEffect(() => {
+        if (!enRiesgo) return undefined;
+        const avisar = (e) => { e.preventDefault(); e.returnValue = ''; };
+        window.addEventListener('beforeunload', avisar);
+        return () => window.removeEventListener('beforeunload', avisar);
+    }, [enRiesgo]);
 
     // Stop audio/timer when the exam closes or component unmounts
     useEffect(() => {
@@ -450,22 +543,9 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         }
     };
 
-    // ---- Audio controls ----
-    const toggleMute = () => {
-        if (isMuted) {
-            audio.changeVolume(prevVolume.current || 0.7);
-            setIsMuted(false);
-        } else {
-            prevVolume.current = audio.volume;
-            audio.changeVolume(0);
-            setIsMuted(true);
-        }
-        audio.playSFX('click');
-    };
-
     // ---- Jokers ----
     const useFiftyFifty = () => {
-        if (!question || !activeTeam) return;
+        if (!question || !activeTeam || isRevealing) return;
         const incorrect = question.options.map((_, i) => i).filter(i => i !== question.correctIndex);
         const toHide = RNG.shuffle(incorrect).slice(0, Math.min(2, incorrect.length));
         setHiddenOptions(toHide);
@@ -474,7 +554,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     };
 
     const useShield = () => {
-        if (!activeTeam) return;
+        if (!activeTeam || isRevealing) return;
         setActiveJoker('shield');
         setUsedJokers(prev => ({ ...prev, [activeTeam]: { ...(prev[activeTeam] || emptyJokers()), shield: true } }));
         audio.playSFX('click');
@@ -482,7 +562,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     };
 
     const useFreeze = () => {
-        if (!activeTeam) return;
+        if (!activeTeam || isRevealing) return;
         stopTimer();
         setUsedJokers(prev => ({ ...prev, [activeTeam]: { ...(prev[activeTeam] || emptyJokers()), freeze: true } }));
         audio.playSFX('boing');
@@ -490,39 +570,31 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     };
 
     // ---- Editor ----
-    const handleFileUpload = (e) => {
+    const handleFileUpload = async (e) => {
         const file = e.target.files[0];
         // Permite volver a elegir el mismo archivo tras corregirlo.
         e.target.value = '';
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async (evt) => {
-            try {
-                const data = JSON.parse(evt.target.result);
-                validateExamJSON(data);
-
-                setExam(buildExam(data.questions));
-                setEditedQuestions(data.questions);
-                setExamName(file.name.replace(/\.json$/i, ''));
-                setCurrentExamId(null);
-                setCurrentQuestion(0);
-                setFeedback(null);
-                resetScoreboards();
-
-                audio.playSFX('intro');
-                setSetupPhase('avatar');
-            } catch (err) {
-                audio.playSFX('incorrect');
-                await alert("Error en el archivo", err.message || "El archivo JSON no es válido o tiene un formato incorrecto.");
-            }
-        };
-        reader.readAsText(file);
+        let data;
+        try {
+            data = JSON.parse(await file.text());
+            validateExamJSON(data);
+        } catch (err) {
+            audio.playSFX('incorrect');
+            const msg = err instanceof SyntaxError ? 'El archivo no es un JSON válido. Revisa el formato o pega las preguntas como texto.' : err.message;
+            await alert("Error en el archivo", msg);
+            return;
+        }
+        if (!(await puedeReemplazar())) return;
+        // Subido, pero todavía no está en «Mis exámenes».
+        abrirPreguntas(data.questions, file.name.replace(/\.json$/i, ''), null, false);
+        empezarPartida(data.questions);
     };
 
     const addQuestion = () => {
         setEditedQuestions(prev => [
             ...prev,
-            { text: "", options: ["Opción A", "Opción B", "Opción C", "Opción D"], correctIndex: 0, explanation: "" }
+            PREGUNTA_VACIA(),
         ]);
         audio.playSFX('click');
     };
@@ -600,35 +672,22 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
     const saveAndStart = async () => {
         try {
-            const data = { questions: editedQuestions };
-            validateExamJSON(data);
-
-            setExam(buildExam(editedQuestions));
-            setCurrentQuestion(0);
-            setFeedback(null);
-            resetScoreboards();
-
-            audio.playSFX('intro');
-            setSetupPhase('avatar');
+            validateExamJSON({ questions: editedQuestions });
         } catch (err) {
             audio.playSFX('incorrect');
-            await alert("Error en el examen", err.message || "Las preguntas no son válidas.");
+            await alert("Falta algo en el examen", err.message);
+            return;
         }
+        // Que no se pueda guardar no debe impedir jugar: el aviso ya se mostró.
+        if (hayCambios || !currentExamId) await saveToLibrary();
+        empezarPartida(editedQuestions);
     };
 
     const exportExamJSON = () => {
         try {
             const data = { questions: editedQuestions };
             validateExamJSON(data);
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `examen-herramientas-didacticas-${new Date().toISOString().slice(0, 10)}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
+            descargarJSON(`${(examName.trim() || 'examen').replace(/[\\/:*?"<>|]/g, '-')}-${hoy()}.json`, data);
             audio.playSFX('correct');
         } catch (err) {
             audio.playSFX('incorrect');
@@ -636,16 +695,10 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         }
     };
 
-    const playDemo = () => {
-        setExam(buildExam(DEMO_QUESTIONS));
-        setEditedQuestions(DEMO_QUESTIONS);
-        setExamName('Examen de ejemplo');
-        setCurrentExamId(null);
-        setCurrentQuestion(0);
-        setFeedback(null);
-        resetScoreboards();
-        audio.playSFX('intro');
-        setSetupPhase('avatar');
+    const playDemo = async () => {
+        if (!(await puedeReemplazar())) return;
+        abrirPreguntas(DEMO_QUESTIONS, 'Examen de ejemplo');
+        empezarPartida(DEMO_QUESTIONS);
     };
 
     // Pegar preguntas en texto: se revisan en el editor antes de jugar.
@@ -655,16 +708,15 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             audio.playSFX('incorrect');
             return await alert('Revisa el texto', errors.slice(0, 3).join(' '));
         }
-        setEditedQuestions(questions);
-        setExamName('');
-        setCurrentExamId(null);
+        if (!(await puedeReemplazar())) return;
+        abrirPreguntas(questions, '', null, false);
+        setPasteText('');
         audio.playSFX('click');
         setSetupPhase('edit');
     };
 
     const startEditing = () => {
         audio.playSFX('click');
-        if (exam && exam.questions) setEditedQuestions(exam.questions);
         setSetupPhase('edit');
     };
 
@@ -695,6 +747,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             const saved = await saveExam({ id: currentExamId, name, questions: editedQuestions });
             setCurrentExamId(saved.id);
             setExamName(saved.name);
+            setGuardado(firma(saved.name, editedQuestions));
             await refreshExams();
             audio.playSFX('correct');
             notify(`Examen "${saved.name}" guardado`, 'achievement', '📚');
@@ -707,9 +760,10 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         try {
             const rec = await getExam(id);
             if (!rec) return;
-            setEditedQuestions(rec.questions);
-            setExamName(rec.name);
-            setCurrentExamId(rec.id);
+            if (rec.id !== currentExamId || !hayCambios) {
+                if (!(await puedeReemplazar())) return;
+                abrirPreguntas(rec.questions, rec.name, rec.id);
+            }
             setSetupPhase('edit');
             audio.playSFX('click');
         } catch (err) {
@@ -722,43 +776,36 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             const rec = await getExam(id);
             if (!rec) return;
             validateExamJSON({ questions: rec.questions });
-            setExam(buildExam(rec.questions));
-            setEditedQuestions(rec.questions);
-            setExamName(rec.name);
-            setCurrentExamId(rec.id);
-            setCurrentQuestion(0);
-            setFeedback(null);
-            resetScoreboards();
-            audio.playSFX('intro');
-            setSetupPhase('avatar');
+            if (!(await puedeReemplazar())) return;
+            abrirPreguntas(rec.questions, rec.name, rec.id);
+            empezarPartida(rec.questions);
         } catch (err) {
             await alert('No se puede jugar', err.message || 'El examen guardado tiene errores.');
         }
     };
 
     const deleteSavedExam = async (id, name) => {
-        const ok = await confirm('Borrar examen', `¿Borrar el examen "${name}" de la biblioteca? Esta acción no se puede deshacer.`);
+        const ok = await confirm('Borrar examen', `¿Borrar el examen "${name}"? No se puede deshacer.`, 'Borrar examen');
         if (!ok) return;
         try {
             await deleteExam(id);
-            if (currentExamId === id) setCurrentExamId(null);
+            if (currentExamId === id) { setCurrentExamId(null); setGuardado(''); }
             await refreshExams();
         } catch (err) {
             await alert('Error', err.message || 'No se pudo borrar el examen.');
         }
     };
 
-    const newExamDraft = () => {
-        setEditedQuestions([{ text: "", options: ["Opción A", "Opción B", "Opción C", "Opción D"], correctIndex: 0, explanation: "" }]);
-        setExamName('');
-        setCurrentExamId(null);
+    const newExamDraft = async () => {
+        if (!(await puedeReemplazar())) return;
+        abrirPreguntas([PREGUNTA_VACIA()]);
         audio.playSFX('click');
     };
 
     // ---- Gameplay ----
     const nextTurn = async (isLast = isLastQuestion) => {
         if (teams.length === 0) {
-            return await alert("Sin equipos", "Ingresa nombres o equipos en la pestaña Sorteo para asignar turnos.");
+            return await alert("Sin equipos", "Forma equipos en la pestaña Equipos o escribe tu lista en Mi grupo.");
         }
 
         setActiveJoker(null);
@@ -770,10 +817,10 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         setRoboTeam(null);
 
         audio.play(selectedTrack);
-        const chosen = RNG.pick(teams, "exam_turn");
+        const chosen = RNG.pickFair(teams, 'examen');
         setActiveTeam(chosen);
 
-        if (settings.timer && !settings.quickMode && !isLast) {
+        if (settings.timer && !isLast) {
             setTimeLeft(settings.duration);
             setIsTimerActive(true);
         }
@@ -797,7 +844,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             return;
         }
 
-        const robo = otherTeams[RNG.pickBalancedIndex(otherTeams.length, "robo_balance")];
+        const robo = RNG.pickFair(otherTeams, 'rebote');
         setRoboTeam(robo);
         setFeedback(null); // keep options clickable for the rebound team
 
@@ -822,7 +869,9 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         if (settings.suspense) {
             setIsRevealing(true);
             audio.playSFX('drumroll');
+            const partida = partidaRef.current;
             await new Promise(r => setTimeout(r, 1500));
+            if (partida !== partidaRef.current) return;
             setIsRevealing(false);
         }
         reveal();
@@ -847,6 +896,11 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         }
     };
 
+    const sonarLuego = (sfx, ms) => {
+        const partida = partidaRef.current;
+        setTimeout(() => { if (partida === partidaRef.current) audioRef.current.playSFX(sfx); }, ms);
+    };
+
     const answer = async (optionIndex, isRobo = false) => {
         const team = isRobo ? roboTeam : activeTeam;
         if (!team || !question) return;
@@ -858,7 +912,9 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         if (settings.suspense && !isRobo) {
             setIsRevealing(true);
             audio.playSFX('drumroll');
+            const partida = partidaRef.current;
             await new Promise(r => setTimeout(r, 2500));
+            if (partida !== partidaRef.current) return;
             setIsRevealing(false);
         }
 
@@ -866,7 +922,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             let xp = isRobo ? 5 : 10;
             let speedBonusMsg = "";
 
-            if (!isRobo && settings.timer && !settings.quickMode && timeLeft >= (settings.duration - 7)) {
+            if (!isRobo && settings.timer && timeLeft >= (settings.duration - 7)) {
                 xp += 3;
                 speedBonusMsg = " ⚡ ¡BONO DE VELOCIDAD! (+3 XP)";
             }
@@ -917,7 +973,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                 if (sorpresa.id === 'cascara') changes[team] = Math.max(0, toRaw - CASCARA_PASOS);
                 if (sorpresa.id === 'regalo') xp += REGALO_XP;
                 if (sorpresa.id === 'torbellino') {
-                    const other = RNG.pick(others, 'torbellino');
+                    const other = others[RNG.int(0, others.length - 1)];
                     changes[team] = visualScores[other] || 0;
                     changes[other] = toRaw;
                 }
@@ -950,7 +1006,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
             audio.playSFX('correct');
 
             if (isLastQuestion) {
-                setTimeout(() => audio.playSFX('victory'), 800);
+                sonarLuego('victory', 800);
             } else {
                 audio.playSFX('applause');
             }
@@ -1003,24 +1059,16 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                     explanation: question.explanation || ""
                 });
                 setRoboTeam(null);
-                if (isLastQuestion) setTimeout(() => audio.playSFX('lose'), 1200);
+                if (isLastQuestion) sonarLuego('lose', 1200);
             }
         }
     };
 
     const exportResults = () => {
-        const standings = Object.entries(scores)
+        const filas = Object.entries(scores)
             .sort((a, b) => b[1] - a[1])
-            .map(([team, xp], i) => ({ posicion: i + 1, equipo: team, xp }));
-        const blob = new Blob([JSON.stringify({ fecha: new Date().toISOString(), resultados: standings }, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `resultados-examen-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+            .map(([team, xp], i) => [i + 1, team, xp, (integrantes[team] || []).join(', ')]);
+        descargarCSV(`resultados-examen-${hoy()}.csv`, csvDe([['lugar', 'equipo', 'xp', 'integrantes'], ...filas]));
         audio.playSFX('correct');
     };
 
@@ -1044,6 +1092,8 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
         }
         return <span className={`avatar-emoji av-${size}`}>{av || '👤'}</span>;
     };
+
+    const fraseFinal = useMemo(() => RNG.getFlavor('final'), []);
 
     const fmtClock = (secs) => {
         const t = Math.max(0, Math.ceil(secs));
@@ -1081,7 +1131,6 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                 className="btn"
                                 aria-expanded={showMusicMenu}
                                 onClick={() => {
-                                    audio.unlock();
                                     audio.playSFX('click');
                                     setShowMusicMenu(!showMusicMenu);
                                 }}
@@ -1103,17 +1152,14 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                         ))}
                                         <div className="divider groupexam-5" ></div>
                                         <div className="groupexam-6" >
-                                            <button className="btn btn-sm" onClick={toggleMute} aria-label={isMuted ? 'Activar sonido' : 'Silenciar'}>
-                                                {isMuted ? <VolumeX size={16} aria-hidden /> : <Volume2 size={16} aria-hidden />}
+                                            <button className="btn btn-sm" onClick={audio.toggleMute} aria-label={audio.muted ? 'Activar sonido' : 'Silenciar'}>
+                                                {audio.muted ? <VolumeX size={16} aria-hidden /> : <Volume2 size={16} aria-hidden />}
                                             </button>
                                             <input
                                                 type="range" min="0" max="1" step="0.05"
-                                                value={isMuted ? 0 : (audio.volume ?? 0.7)}
-                                                onChange={e => {
-                                                    const v = parseFloat(e.target.value);
-                                                    audio.changeVolume(v);
-                                                    setIsMuted(v === 0);
-                                                }} className="compartido-11" 
+                                                aria-label="Volumen"
+                                                value={audio.muted ? 0 : audio.volume}
+                                                onChange={e => audio.changeVolume(parseFloat(e.target.value))} className="compartido-11" 
                                             />
                                         </div>
                                         <button className="btn groupexam-7"  onClick={() => { audio.stop(); }}>
@@ -1125,10 +1171,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                         </div>
                         {setupPhase === 'game' && (
                             <button className="btn danger" onClick={async () => {
-                                if (await confirm('¿Cerrar el examen?', '¿Seguro que quieres cerrar el examen? Se perderá el progreso.')) {
-                                    setExam(null);
-                                    setSetupPhase('upload');
-                                }
+                                if (currentQuestion === -1 || await confirm('¿Cerrar el examen?', 'La partida se pierde. Las preguntas se conservan.', 'Cerrar examen')) cerrarPartida();
                             }}><X size={16} aria-hidden /> Cerrar examen</button>
                         )}
                         {setupPhase === 'game' && (
@@ -1145,179 +1188,178 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
 
                 {/* ===================== UPLOAD PHASE ===================== */}
                 {setupPhase === 'upload' && (
-                    <div>
-                        <p className="muted groupexam-8" >
-                            Crea las preguntas con el editor o sube un archivo JSON. Juegan por equipos, con tablero, música y efectos.
-                        </p>
-                        <p className="exam-teams-line">
-                            Equipos: <strong>{liveTeams.length}</strong> — {liveTeams.slice(0, 6).join(', ')}{liveTeams.length > 6 ? '…' : ''}
-                            <span className="muted"> (se toman de la lista del Sorteo)</span>
-                        </p>
-                        <ol className="exam-steps" aria-label="Cómo funciona">
-                            <li><strong>Preguntas</strong> — escríbelas en el editor, sube un JSON o usa el ejemplo</li>
-                            <li><strong>Personajes</strong> — cada equipo elige uno (o al azar)</li>
-                            <li><strong>¡A jugar!</strong> — «Asignar turno» y el equipo responde</li>
-                        </ol>
-                        <div className="row groupexam-9" >
-                            <button className="btn good" onClick={playDemo}>
-                                <Play size={16} aria-hidden /> Probar con un ejemplo
-                            </button>
-                            <input type="file" accept=".json" onChange={handleFileUpload} className="compartido-14"  id="json-upload-input" />
-                            <label htmlFor="json-upload-input" className="btn compartido-15" >
-                                <Upload size={16} aria-hidden /> Subir archivo JSON
-                            </label>
-                            <button className="btn primary" onClick={startEditing}>
-                                <PencilRuler size={16} aria-hidden /> Diseñar examen
-                            </button>
-                            <button className="btn" onClick={() => setShowGuide(!showGuide)}>
-                                {showGuide ? 'Ocultar guía' : 'Ver estructura JSON'}
-                            </button>
-                            <button className="btn" onClick={async () => {
-                                const template = {
-                                    questions: [
-                                        { text: "¿Pregunta de ejemplo?", options: ["A", "B", "C", "D"], correctIndex: 0, explanation: "Retroalimentación opcional." }
-                                    ]
-                                };
-                                try {
-                                    await navigator.clipboard.writeText(JSON.stringify(template, null, 2));
-                                    alert("Copiado al portapapeles", "Pega el código en un archivo .json");
-                                } catch {
-                                    alert("No se pudo copiar", "Tu navegador bloqueó el portapapeles. Usa «Ver estructura JSON» y copia el ejemplo a mano.");
-                                }
-                            }}>
-                                <Copy size={16} aria-hidden /> Copiar plantilla
-                            </button>
-                        </div>
+                    <div className="exam-setup">
+                        <section className="setup-step" aria-labelledby="paso-equipos">
+                            <h3 id="paso-equipos"><span className="step-num" aria-hidden>1</span> ¿Quién juega?</h3>
+                            {equiposFormados.length > 0 && (
+                                <div className="seg" role="group" aria-label="Quién juega">
+                                    <button type="button" aria-pressed={usaEquipos} onClick={() => updateState({ examenFuente: 'equipos' })}>
+                                        Mis equipos ({equiposFormados.length})
+                                    </button>
+                                    <button type="button" aria-pressed={!usaEquipos} onClick={() => updateState({ examenFuente: 'lista' })}>
+                                        Cada alumno por su cuenta
+                                    </button>
+                                </div>
+                            )}
+                            <p className="exam-teams-line">
+                                <strong>{liveTeams.length}</strong> en juego: {liveTeams.slice(0, 6).join(', ')}{liveTeams.length > 6 ? '…' : ''}
+                            </p>
+                            {liveTeams.length > MAX_EQUIPOS && (
+                                <p className="field-warn" role="status">
+                                    Son demasiados para el tablero (se ve bien hasta con {MAX_EQUIPOS}). Reparte al grupo en equipos.
+                                </p>
+                            )}
+                                <button
+                                    type="button"
+                                    className={`btn${liveTeams.length > MAX_EQUIPOS ? ' primary' : ''}`}
+                                    onClick={() => window.dispatchEvent(new CustomEvent('abrir-pestana', { detail: 'teams' }))}
+                                >
+                                    <Users size={16} aria-hidden /> {equiposFormados.length > 0 ? 'Cambiar equipos' : 'Formar equipos'}
+                                </button>
+                        </section>
 
-                        {savedExams.length > 0 && (
-                            <div className="compartido-6" >
-                                <h3 className="groupexam-8" >Mis exámenes guardados</h3>
-                                <div className="groupexam-10" >
+                        <details className="setup-step">
+                            <summary>
+                                <h3><span className="step-num" aria-hidden>2</span> Ajustes del juego</h3>
+                                <span className="muted">
+                                    {[
+                                        settings.timer ? `${settings.duration} s por pregunta` : 'sin tiempo',
+                                        settings.rebote && 'rebote',
+                                        settings.jokers && 'comodines',
+                                        settings.suspense && 'suspenso',
+                                    ].filter(Boolean).join(' · ')}
+                                </span>
+                            </summary>
+                            <div className="settings-grid">
+                                {[
+                                    ['timer', 'Temporizador', 'Tiempo límite para responder'],
+                                    ['rebote', 'Rebote', 'Si un equipo falla, otro puede responder'],
+                                    ['jokers', 'Comodines', '50/50, escudo y congelar, uno de cada por equipo'],
+                                    ['suspense', 'Suspenso (redoble)', 'Pausa con tambores antes del resultado'],
+                                    ['shuffleQuestions', 'Barajar preguntas', 'Cambia el orden de las preguntas'],
+                                    ['shuffleOptions', 'Barajar respuestas', 'Cambia el orden de A, B, C, D en cada pregunta'],
+                                ].map(([clave, nombre, ayuda]) => (
+                                    <label className="check-row" key={clave}>
+                                        <input type="checkbox" checked={settings[clave]} onChange={e => setSettings({ ...settings, [clave]: e.target.checked })} />
+                                        <span>{nombre}<span className="setting-hint">{ayuda}</span></span>
+                                    </label>
+                                ))}
+                                {settings.timer && (
+                                    <div className="exam-duration">
+                                        <span>Tiempo:</span>
+                                        <input
+                                            type="range" min="5" max="120" step="5"
+                                            aria-label="Duración por pregunta"
+                                            value={settings.duration}
+                                            onChange={e => setSettings({ ...settings, duration: parseInt(e.target.value) })}
+                                        />
+                                        <span>{settings.duration} s</span>
+                                    </div>
+                                )}
+                            </div>
+                        </details>
+
+                        <section className="setup-step" aria-labelledby="paso-preguntas">
+                            <h3 id="paso-preguntas"><span className="step-num" aria-hidden>3</span> Elige las preguntas y juega</h3>
+
+                            {savedExams.length > 0 && (
+                                <div className="groupexam-10" role="group" aria-label="Mis exámenes">
                                     {savedExams.map(ex => (
-                                        <div key={ex.id} className="groupexam-11" >
-                                            <div className="groupexam-12" >
-                                                <div className="compartido-16" >{ex.name}</div>
-                                                <div className="muted compartido-17" >{ex.count} pregunta(s)</div>
+                                        <div key={ex.id} className="groupexam-11">
+                                            <div className="groupexam-12">
+                                                <div className="compartido-16">{ex.name}</div>
+                                                <div className="muted compartido-17">{ex.count} pregunta(s)</div>
                                             </div>
-                                            <button className="btn btn-sm good" onClick={() => playSavedExam(ex.id)}><Play size={14} aria-hidden /> Jugar</button>
+                                            <button className="btn btn-sm primary" onClick={() => playSavedExam(ex.id)}><Play size={14} aria-hidden /> Jugar</button>
                                             <button className="btn btn-sm" onClick={() => loadExamToEdit(ex.id)}><Pencil size={14} aria-hidden /> Editar</button>
-                                            <button className="btn btn-sm danger" onClick={() => deleteSavedExam(ex.id, ex.name)} title="Borrar examen" aria-label={`Borrar ${ex.name}`}><Trash2 size={16} aria-hidden /></button>
+                                            <button className="btn btn-sm danger" onClick={() => deleteSavedExam(ex.id, ex.name)} aria-label={`Borrar ${ex.name}`}><Trash2 size={16} aria-hidden /></button>
                                         </div>
                                     ))}
                                 </div>
-                                <div className="divider"></div>
-                            </div>
-                        )}
+                            )}
 
-                        {showGuide && (
-                            <div className="smallout groupexam-13" >
-                                <strong>Estructura requerida:</strong>
-                                <pre className="groupexam-14" >
-{`{
-  "questions": [
-    {
-      "text": "¿Pregunta?",
-      "image": "https://ejemplo.com/imagen.png",
-      "options": ["A", "B", "C", "D"],
-      "correctIndex": 0,
-      "explanation": "Retroalimentación de la pregunta."
-    }
-  ]
-}`}
-                                </pre>
-                                <div className="groupexam-15" >El campo <strong>image</strong> es opcional (una URL, o añádela desde el editor para incrustarla y que funcione sin conexión).</div>
-                            </div>
-                        )}
-
-                        <div className="paste-box">
-                            <h3>Pegar preguntas como texto</h3>
-                            <p className="muted">
-                                Escribe la pregunta, una opción por línea con su letra y marca la correcta con <strong>*</strong>.
-                                Separa cada pregunta con una línea en blanco. La línea «Explicación:» es opcional.
-                            </p>
-                            <textarea
-                                rows={8}
-                                value={pasteText}
-                                onChange={e => setPasteText(e.target.value)}
-                                placeholder={EJEMPLO_TEXTO}
-                                aria-label="Preguntas en texto"
-                            />
-                            <div className="row groupexam-16" >
-                                <button className="btn primary" onClick={importPasted} disabled={!pasteText.trim()}>
-                                    <PencilRuler size={16} aria-hidden /> Revisar en el editor
+                            <div className="row exam-sources">
+                                <button className={`btn${savedExams.length === 0 ? ' primary' : ''}`} onClick={startEditing}>
+                                    <PencilRuler size={16} aria-hidden /> {hayCambios ? 'Seguir con mi borrador' : 'Escribir preguntas'}
                                 </button>
-                                <button className="btn" onClick={() => setPasteText(EJEMPLO_TEXTO)}>Usar ejemplo</button>
+                                <button className={`btn${showPaste ? ' selected' : ''}`} aria-expanded={showPaste} onClick={() => setShowPaste(v => !v)}>
+                                    <ClipboardPaste size={16} aria-hidden /> Pegar como texto
+                                </button>
+                                <input type="file" accept=".json,application/json" onChange={handleFileUpload} className="file-hidden" id="json-upload-input" />
+                                <label htmlFor="json-upload-input" className="btn compartido-15">
+                                    <Upload size={16} aria-hidden /> Subir archivo
+                                </label>
+                                <button className="btn good" onClick={playDemo}>
+                                    <Play size={16} aria-hidden /> Probar con un ejemplo
+                                </button>
                             </div>
-                        </div>
 
-                        <div className="divider"></div>
-                        <h3>Ajustes del juego</h3>
-                        <div className="settings-grid">
-                            <label className="check-row">
-                                <input type="checkbox" checked={settings.timer} onChange={e => setSettings({ ...settings, timer: e.target.checked })} />
-                                Temporizador ({settings.duration}s)
-                            </label>
-                            <label className="check-row">
-                                <input type="checkbox" checked={settings.rebote} onChange={e => setSettings({ ...settings, rebote: e.target.checked })} />
-                                Rebote a otro equipo si fallan
-                            </label>
-                            <label className="check-row">
-                                <input type="checkbox" checked={settings.jokers} onChange={e => setSettings({ ...settings, jokers: e.target.checked })} />
-                                Comodines (50/50, escudo, congelar)
-                            </label>
-                            <label className="check-row">
-                                <input type="checkbox" checked={settings.suspense} onChange={e => setSettings({ ...settings, suspense: e.target.checked })} />
-                                Suspenso (redoble)
-                            </label>
-                            <label className="check-row">
-                                <input type="checkbox" checked={settings.quickMode} onChange={e => setSettings({ ...settings, quickMode: e.target.checked })} />
-                                Modo rápido (sin tiempo)
-                            </label>
-                            <label className="check-row">
-                                <input type="checkbox" checked={settings.shuffleQuestions} onChange={e => setSettings({ ...settings, shuffleQuestions: e.target.checked })} />
-                                Barajar preguntas
-                            </label>
-                            <label className="check-row">
-                                <input type="checkbox" checked={settings.shuffleOptions} onChange={e => setSettings({ ...settings, shuffleOptions: e.target.checked })} />
-                                <span>
-                                    Barajar respuestas
-                                    <span className="setting-hint">Cambia el orden de A, B, C, D en cada pregunta</span>
-                                </span>
-                            </label>
-                            {settings.timer && (
-                                <div className="exam-duration">
-                                    <input
-                                        type="range" min="5" max="120" step="5"
-                                        aria-label="Duración por pregunta"
-                                        value={settings.duration}
-                                        onChange={e => setSettings({ ...settings, duration: parseInt(e.target.value) })}
+                            {showPaste && (
+                                <div className="paste-box">
+                                    <p className="muted">
+                                        Una opción por línea con su letra, y <strong>*</strong> en la correcta.
+                                        Deja una línea en blanco entre preguntas. «Explicación:» es opcional.
+                                    </p>
+                                    <textarea
+                                        rows={10}
+                                        value={pasteText}
+                                        onChange={e => setPasteText(e.target.value)}
+                                        placeholder={EJEMPLO_TEXTO}
+                                        aria-label="Preguntas en texto"
                                     />
-                                    <span>{settings.duration} s</span>
+                                    <div className="row groupexam-16">
+                                        <button className="btn primary" onClick={importPasted} disabled={!pasteText.trim()}>
+                                            <PencilRuler size={16} aria-hidden /> Revisar en el editor
+                                        </button>
+                                        <button className="btn" onClick={() => setPasteText(EJEMPLO_TEXTO)}>Usar ejemplo</button>
+                                    </div>
                                 </div>
                             )}
-                        </div>
+
+                            <details className="more-options">
+                                <summary>¿Qué archivo puedo subir?</summary>
+                                <p className="muted">
+                                    Un examen exportado desde esta app, o un archivo .json con esta estructura.
+                                    «correctIndex» empieza en 0; «image» y «explanation» son opcionales.
+                                </p>
+                                <pre className="groupexam-14" tabIndex={0} aria-label="Ejemplo de archivo">{PLANTILLA_JSON}</pre>
+                                <button className="btn btn-sm" onClick={async () => {
+                                    try {
+                                        await navigator.clipboard.writeText(PLANTILLA_JSON);
+                                        notify('Plantilla copiada', 'achievement', '📋');
+                                    } catch {
+                                        await alert("No se pudo copiar", "Tu navegador bloqueó el portapapeles. Selecciona el ejemplo y cópialo a mano.");
+                                    }
+                                }}>
+                                    <Copy size={14} aria-hidden /> Copiar plantilla
+                                </button>
+                            </details>
+                        </section>
                     </div>
                 )}
 
                 {/* ===================== EDIT PHASE ===================== */}
                 {setupPhase === 'edit' && (
                     <div className="groupexam-17" >
-                        <div className="row groupexam-18" >
-                            <div className="groupexam-19" >
-                                <button className="btn" onClick={addQuestion}><Plus size={16} aria-hidden /> Añadir pregunta</button>
-                                <button className="btn primary" onClick={saveAndStart}><Play size={16} aria-hidden /> Guardar y jugar</button>
-                                <input
-                                    type="text"
-                                    value={examName}
-                                    onChange={e => setExamName(e.target.value)}
-                                    placeholder="Nombre del examen" className="groupexam-20" 
-                                />
-                                <button className="btn" onClick={saveToLibrary} disabled={editedQuestions.length === 0}><Save size={16} aria-hidden /> Guardar en biblioteca</button>
-                                <button className="btn" onClick={newExamDraft} title="Empezar un examen nuevo en blanco">🆕 Nuevo</button>
-                                <button className="btn" onClick={exportExamJSON} disabled={editedQuestions.length === 0}><Download size={16} aria-hidden /> Exportar JSON</button>
-                                <span className="pill compartido-18" >{editedQuestions.length} pregunta{editedQuestions.length !== 1 ? 's' : ''}</span>
-                            </div>
+                        <div className="editor-bar">
                             <button className="btn" onClick={() => setSetupPhase('upload')}><ArrowLeft size={16} aria-hidden /> Volver</button>
+                            <input
+                                type="text"
+                                value={examName}
+                                onChange={e => setExamName(e.target.value)}
+                                aria-label="Nombre del examen"
+                                placeholder="Nombre del examen"
+                                className="groupexam-20"
+                            />
+                            <button className="btn" onClick={saveToLibrary} disabled={editedQuestions.length === 0}><Save size={16} aria-hidden /> Guardar</button>
+                            <button className="btn primary" onClick={saveAndStart}><Play size={16} aria-hidden /> Guardar y jugar</button>
+                        </div>
+                        <div className="editor-sub">
+                            <span className="muted" role="status">
+                                {editedQuestions.length} pregunta{editedQuestions.length !== 1 ? 's' : ''} · {hayCambios ? 'cambios sin guardar' : currentExamId ? 'guardado' : 'nuevo'}
+                            </span>
+                            <button className="btn btn-sm" onClick={newExamDraft}><Plus size={14} aria-hidden /> Examen en blanco</button>
+                            <button className="btn btn-sm" onClick={exportExamJSON} disabled={editedQuestions.length === 0}><Download size={14} aria-hidden /> Exportar archivo</button>
                         </div>
 
                         <div className="groupexam-21" >
@@ -1326,8 +1368,8 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     <div className="row groupexam-23" >
                                         <h4 className="groupexam-24" >Pregunta #{qIdx + 1}</h4>
                                         <div className="groupexam-25" >
-                                            <button className="btn groupexam-26"  disabled={qIdx === 0} onClick={() => moveQuestion(qIdx, -1)} title="Subir">▲</button>
-                                            <button className="btn groupexam-26"  disabled={qIdx === editedQuestions.length - 1} onClick={() => moveQuestion(qIdx, 1)} title="Bajar">▼</button>
+                                            <button className="btn groupexam-26"  disabled={qIdx === 0} onClick={() => moveQuestion(qIdx, -1)} title="Subir" aria-label={`Subir la pregunta ${qIdx + 1}`}>▲</button>
+                                            <button className="btn groupexam-26"  disabled={qIdx === editedQuestions.length - 1} onClick={() => moveQuestion(qIdx, 1)} title="Bajar" aria-label={`Bajar la pregunta ${qIdx + 1}`}>▼</button>
                                             <button className="btn groupexam-26"  onClick={() => duplicateQuestion(qIdx)} title="Duplicar">⧉ Duplicar</button>
                                             {editedQuestions.length > 1 && (
                                                 <button className="btn btn-sm danger" onClick={() => removeQuestion(qIdx)}>✕ Eliminar</button>
@@ -1339,6 +1381,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                         <label className="groupexam-28" >Texto de la pregunta:</label>
                                         <input
                                             type="text"
+                                            aria-label={`Texto de la pregunta ${qIdx + 1}`}
                                             placeholder="Escribe la pregunta aquí..."
                                             value={q.text}
                                             onChange={e => updateQuestion(qIdx, 'text', e.target.value)} className="groupexam-29" 
@@ -1354,7 +1397,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                             </div>
                                         ) : (
                                             <div>
-                                                <input type="file" accept="image/*" className="compartido-14"  id={`q-img-${qIdx}`} onChange={e => handleQuestionImage(qIdx, e.target.files?.[0])} />
+                                                <input type="file" accept="image/*" className="file-hidden" id={`q-img-${qIdx}`} onChange={e => handleQuestionImage(qIdx, e.target.files?.[0])} />
                                                 <label htmlFor={`q-img-${qIdx}`} className="btn groupexam-32" ><ImagePlus size={14} aria-hidden /> Añadir imagen</label>
                                             </div>
                                         )}
@@ -1368,16 +1411,19 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                                     <input
                                                         type="radio"
                                                         name={`correct-${qIdx}`}
+                                                        aria-label={`Marcar la opción ${oIdx + 1} como correcta`}
                                                         checked={q.correctIndex === oIdx}
                                                         onChange={() => updateQuestion(qIdx, 'correctIndex', oIdx)} className="groupexam-34" 
                                                     />
                                                     <input
                                                         type="text"
                                                         value={opt}
+                                                        aria-label={`Opción ${oIdx + 1} de la pregunta ${qIdx + 1}`}
+                                                        onFocus={e => { if (/^Opción [A-D]$/.test(e.target.value)) e.target.select(); }}
                                                         onChange={e => updateOption(qIdx, oIdx, e.target.value)} className="groupexam-35" 
                                                     />
                                                     {q.options.length > 2 && (
-                                                        <button className="btn btn-sm danger" onClick={() => removeOption(qIdx, oIdx)}>✕</button>
+                                                        <button className="btn btn-sm danger" aria-label={`Quitar la opción ${oIdx + 1}`} onClick={() => removeOption(qIdx, oIdx)}>✕</button>
                                                     )}
                                                 </div>
                                             ))}
@@ -1392,6 +1438,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     <div className="groupexam-37" >
                                         <label className="groupexam-28" >Explicación didáctica (opcional):</label>
                                         <textarea
+                                            aria-label={`Explicación de la pregunta ${qIdx + 1}`}
                                             placeholder="Explica por qué esta es la respuesta correcta para retroalimentar a la clase..."
                                             value={q.explanation || ""}
                                             onChange={e => updateQuestion(qIdx, 'explanation', e.target.value)}
@@ -1401,6 +1448,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                 </div>
                             ))}
                         </div>
+                        <button className="btn add-question" onClick={addQuestion}><Plus size={16} aria-hidden /> Añadir pregunta</button>
                     </div>
                 )}
 
@@ -1408,10 +1456,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                 {setupPhase === 'avatar' && (
                     <AvatarSelector
                         teams={teams}
-                        onBack={() => {
-                            setExam(null);
-                            setSetupPhase('upload');
-                        }}
+                        onBack={cerrarPartida}
                         onComplete={(selections) => {
                             setTeamAvatars(selections);
                             setSetupPhase('game');
@@ -1446,7 +1491,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                                         </>
                                                     ) : (
                                                         <div className="exam-rank-name">
-                                                            <div className="exam-rank-label">RANK {idx + 1}</div>
+                                                            <div className="exam-rank-label">{idx + 1}. {team}</div>
                                                             <div className="exam-rank-xp">{val} XP{racha >= 2 ? ` 🔥${racha}` : ''}</div>
                                                         </div>
                                                     )}
@@ -1459,7 +1504,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                         </div>
 
                         {/* RELOJ (solo en el escenario): siempre a la vista junto al tablero */}
-                        {isStage && settings.timer && !settings.quickMode && (
+                        {isStage && settings.timer && (
                             <div className={`exam-clock${isTimerActive && timeLeft <= 5 ? ' urgent' : ''}`}>
                                 <div className="exam-clock-row">
                                     <span className="exam-clock-label">⏱️ Tiempo</span>
@@ -1524,6 +1569,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                 <div className="card shake groupexam-42" >
                                     <h3 className="groupexam-43" >🚨 ¡ROBO DE PUNTOS! 🚨</h3>
                                     <div className="groupexam-44" >{roboTeam}</div>
+                                    {integrantes[roboTeam] && <div className="team-members">{integrantes[roboTeam].join(' · ')}</div>}
                                 </div>
                             )}
 
@@ -1543,24 +1589,29 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     <p className="groupexam-50" >
                                         Es la última pregunta. El equipo <strong>{activeTeam}</strong> tiene <strong>{scores[activeTeam] || 0} XP</strong>.
                                     </p>
-                                    <div className="groupexam-51" >
-                                        <label className="groupexam-52" >¿Cuántos puntos deseas apostar?</label>
-                                        <input
-                                            type="range" min="0" max={scores[activeTeam] || 0}
-                                            value={wager}
-                                            onChange={e => setWager(parseInt(e.target.value))} className="compartido-13" 
-                                        />
-                                        <div className="groupexam-53" >{wager} XP</div>
-                                    </div>
+                                    {(scores[activeTeam] || 0) > 0 ? (
+                                        <div className="groupexam-51">
+                                            <label className="groupexam-52" htmlFor="apuesta">¿Cuántos puntos quieren apostar? Si aciertan los ganan; si fallan los pierden.</label>
+                                            <input
+                                                id="apuesta"
+                                                type="range" min="0" max={scores[activeTeam]}
+                                                value={wager}
+                                                onChange={e => setWager(parseInt(e.target.value))} className="compartido-13"
+                                            />
+                                            <div className="groupexam-53">{wager} XP</div>
+                                        </div>
+                                    ) : (
+                                        <p className="groupexam-50">Aún no tienen puntos para apostar: juegan por el premio normal.</p>
+                                    )}
                                     <button className="btn primary compartido-13"  onClick={() => {
                                         audio.playSFX('click');
                                         setWagerConfirmed(true);
-                                        if (settings.timer && !settings.quickMode) {
+                                        if (settings.timer) {
                                             setTimeLeft(settings.duration);
                                             setIsTimerActive(true);
                                         }
                                     }}>
-                                        Confirmar apuesta y ver pregunta
+                                        {(scores[activeTeam] || 0) > 0 ? 'Confirmar apuesta y ver pregunta' : 'Ver la pregunta'}
                                     </button>
                                 </div>
                             )}
@@ -1571,11 +1622,12 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     <div>
                                     <h3 className="groupexam-54" >🎙️ PREGUNTA AL AIRE</h3>
                                     <div className={`team-name${isStage ? ' is-stage' : ''}`}>{activeTeam}</div>
+                                    {integrantes[activeTeam] && !isStage && <div className="team-members">{integrantes[activeTeam].join(' · ')}</div>}
                                     {wagerConfirmed && (
                                         <div className="groupexam-55" >Apuesta: {wager} XP</div>
                                     )}
                                     </div>
-                                    {settings.jokers && (
+                                    {settings.jokers && !isRevealing && (
                                         <div className={`jokers${isStage ? ' is-stage' : ''}`}>
                                             {!usedJokers[activeTeam]?.fifty && (
                                                 <button className={`btn joker-btn${isStage ? ' is-stage' : ''}`} onClick={useFiftyFifty}>
@@ -1652,7 +1704,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                                     </MaybeFit>
                                     {!feedback && !isRevealing && (
                                         <button className={`btn reveal-btn${isStage ? ' is-stage' : ''}`} onClick={revealAnswer}>
-                                            👁️ Revelar respuesta (sin puntos)
+                                            <Eye size={16} aria-hidden /> Revelar respuesta (sin puntos)
                                         </button>
                                     )}
                                     {!isStage && (
@@ -1760,7 +1812,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                 {/* ===================== RESULTS PHASE ===================== */}
                 {exam && currentQuestion === -1 && (
                     <div className="groupexam-62" >
-                        <h2 className="groupexam-63" >🏆 {RNG.getFlavor('final')}</h2>
+                        <h2 className="groupexam-63" >🏆 {fraseFinal}</h2>
                         <div className="podium groupexam-64" >
                             {Object.entries(scores)
                                 .sort((a, b) => b[1] - a[1])
@@ -1779,8 +1831,8 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                         </div>
                         <div className="row groupexam-69" >
                             <button className="btn primary" onClick={replaySameTeams}><RotateCcw size={16} aria-hidden /> Jugar de nuevo (mismos equipos)</button>
-                            <button className="btn" onClick={exportResults}><Download size={16} aria-hidden /> Exportar resultados</button>
-                            <button className="btn" onClick={() => { setExam(null); setSetupPhase('upload'); }}>🆕 Nuevo examen</button>
+                            <button className="btn" onClick={exportResults}><Download size={16} aria-hidden /> Descargar resultados</button>
+                            <button className="btn" onClick={cerrarPartida}><ArrowLeft size={16} aria-hidden /> Volver a preparar</button>
                         </div>
                     </div>
                 )}

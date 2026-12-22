@@ -1,181 +1,168 @@
 import React from 'react';
+import { ArrowRight } from 'lucide-react';
 
-// Guía de uso: una tarjeta por cada parte de la app, agrupada por
-// categoría, con "para qué sirve", pasos y un consejo.
-const GESTION = [
+// Guía de uso, en el mismo orden que el menú: para qué sirve cada herramienta,
+// cómo se usa y un consejo.
+const GRUPOS = [
   {
-    id: 'live',
-    icon: '⚡',
-    title: 'Clase en Vivo',
-    tag: 'Panel principal',
-    what: 'Tu tablero de mando durante la clase: reúne el semáforo, el sorteo de turnos, el temporizador y los dados rápidos en una sola pantalla.',
-    steps: [
-      'Toca Libre / Dudas / Silencio para marcar la fase de la clase (verás una barra de color arriba de la pantalla).',
-      'Usa “Sortear ahora” para elegir al azar a quién le toca participar.',
-      'Lanza un Temporizador rápido (15s, 30s, 60s o 2m) para actividades cronometradas.',
-      'Tira los Dados rápidos (d20, 2d10, 1d6, d100) sin cambiar de pestaña.',
+    titulo: 'Preparar', icon: '📋',
+    items: [
+      {
+        id: 'grupo', icon: '🧑‍🎓', title: 'Mi grupo', tag: 'Empieza aquí',
+        what: 'Tu lista de alumnos. La usan Sorteo, Equipos, Clase en vivo, Mecánicas, Trivia, Ruleta y el Examen.',
+        steps: [
+          'Escribe o pega los nombres, uno por línea.',
+          'Toca en “¿Quién no vino hoy?” a los que faltaron: no saldrán en ninguna herramienta.',
+          '¿Varios grupos? Ponle nombre y pulsa “Guardar lista”; después cambias de grupo con “Usar”.',
+          'En “Participación” ves cuántas veces le ha tocado a cada quien y puedes descargarlo en CSV.',
+        ],
+        tip: 'Las ausencias se borran solas al día siguiente.',
+      },
+      {
+        id: 'teams', icon: '👥', title: 'Equipos', tag: 'Repartir',
+        what: 'Reparte a los presentes en equipos parejos, al azar.',
+        steps: [
+          'Elige si repartes por número de equipos o por personas en cada uno.',
+          'Pulsa “Formar equipos”. Si no te convence, “Repartir otra vez”.',
+          'Haz clic en el nombre de un equipo para cambiarlo.',
+          'Pulsa “Jugar el examen con estos equipos” para llevarlos al concurso.',
+        ],
+        tip: 'Los equipos quedan guardados aunque cierres la app.',
+      },
     ],
-    tip: 'Es la pestaña ideal para dejar proyectada mientras das la clase.',
   },
   {
-    id: 'progreso',
-    icon: '🩺',
-    title: 'Progreso RPG',
-    tag: 'Motivación',
-    what: 'Convierte la participación en un juego de rol con jerarquía de hospital (Interno → Residente → Jefe de Servicio).',
-    steps: [
-      'Suma XP con “+10 (Acierto)” o “+50 (Gran Logro)” cuando el grupo participa bien.',
-      'Gestiona la Energía del Grupo: usa “Daño (Fallo)” por errores o falta de atención y “Recuperar (+10)” para reponerla.',
-      'Toca las Insignias para desbloquear logros de la clase.',
-      'Cambia entre modo Médico y General según tu materia.',
-      'Usa “Exportar respaldo” para guardar el progreso y “Reiniciar progreso” para empezar de cero.',
+    titulo: 'En clase', icon: '🏫',
+    items: [
+      {
+        id: 'live', icon: '⚡', title: 'Clase en vivo', tag: 'Panel principal',
+        what: 'Lo esencial para conducir la clase en una sola pantalla: semáforo, silencio, turno y dados.',
+        steps: [
+          'Toca Libre, Dudas o Silencio para marcar la fase de la clase. El color se ve también arriba de la pantalla.',
+          'En “Pedir silencio” elige un tiempo: aparece una cuenta regresiva a pantalla completa.',
+          'Pulsa “Sortear ahora” para elegir a quién le toca, o “Asignar líder” para nombrar al responsable del día.',
+          'Tira un dado rápido sin cambiar de herramienta.',
+        ],
+        tip: 'Es la pantalla ideal para dejar proyectada.',
+      },
+      {
+        id: 'picker', icon: '🎟️', title: 'Sorteo', tag: 'Turnos justos',
+        what: 'Elige al azar quién participa. Nadie repite hasta que pasen todos los presentes.',
+        steps: [
+          'Pulsa “Elegir alumno”.',
+          'Debajo ves cuántos faltan por pasar en esta ronda.',
+          '“Empezar ronda nueva” vuelve a meter a todos.',
+          '“Proyector” muestra el nombre a pantalla completa.',
+        ],
+        tip: 'La ronda se comparte con Clase en vivo, Trivia y Mecánicas: a quien ya pasó en una no le toca enseguida en otra.',
+      },
+      {
+        id: 'mecanicas', icon: '🎯', title: 'Mecánicas', tag: 'Solo para ti',
+        what: 'Sugiere una dinámica para la diapositiva que ya estás proyectando. Tú lees la consigna en voz alta.',
+        steps: [
+          'Elige el nivel (Pregrado o Posgrado) y pulsa “Sortear mecánica”.',
+          'Lee la consigna. En pregrado, añade la frase de arranque.',
+          'Si la necesitas: “¿Quién participa?” elige a un alumno e “Iniciar tiempo” da una cuenta regresiva silenciosa.',
+          '“Otra mecánica” si no encaja; “Siguiente lámina” la repite en la que sigue; “Hecho” o “No se usó” la registran.',
+        ],
+        tip: 'Ábrela en tu celular o en una ventana que no proyectes. No se repiten hasta agotar todas.',
+      },
     ],
-    tip: 'Exporta un respaldo antes de cambiar de grupo para no perder el avance.',
   },
   {
-    id: 'control',
-    icon: '🚦',
-    title: 'Control de Flujo',
-    tag: 'Manejo del aula',
-    what: 'Herramientas para bajar el ruido y marcar transiciones: el temporizador de “Código Rojo”, el semáforo y la asignación de un líder.',
-    steps: [
-      'Ajusta la duración con el deslizador e inicia el “Código Rojo” para recuperar el silencio.',
-      'Cambia el Semáforo entre Verde (trabajo libre), Amarillo (dudas) y Rojo (explicación).',
-      'Usa “Asignar líder” para elegir al responsable del grupo del día.',
-      'Activa la música de fondo del Código Rojo si quieres reforzar la señal.',
+    titulo: 'Juegos', icon: '🎲',
+    items: [
+      {
+        id: 'exam', icon: '🏆', title: 'Examen grupal', tag: 'Concurso',
+        what: 'Concurso por equipos con marcador, comodines y un tablero que avanza con cada acierto.',
+        steps: [
+          'Revisa quién juega: los equipos que formaste o cada alumno por su cuenta.',
+          'Si quieres, cambia los ajustes: tiempo, rebote, comodines y suspenso.',
+          'Elige las preguntas: un examen guardado, escribirlas, pegarlas como texto o subir un archivo.',
+          'Cada equipo elige avatar. Luego pulsa “Asignar turno” y toca la respuesta que digan.',
+          '“Modo Proyector” ocupa toda la pantalla; Esc lo cierra.',
+        ],
+        tip: 'Hay preguntas doradas (XP x2), rachas 🔥 y casillas sorpresa ❓ en el tablero. En la última pregunta los equipos apuestan sus puntos.',
+      },
+      {
+        id: 'trivia', icon: '💡', title: 'Trivia', tag: 'Preguntas rápidas',
+        what: 'Una pregunta con tiempo para un alumno elegido al azar.',
+        steps: [
+          'Escribe el banco con el formato pregunta | respuesta, una por línea.',
+          'Elige el tiempo y pulsa “Nueva pregunta”.',
+          '“Ver respuesta” la muestra sin calificar todavía.',
+          'Marca “Correcto” o “Incorrecto”: queda anotado en la participación del alumno.',
+        ],
+        tip: '“Así se leen” te deja revisar las preguntas antes de jugar.',
+      },
+      {
+        id: 'ruleta', icon: '🎡', title: 'Ruleta', tag: 'Azar a la vista',
+        what: 'Gira frente al grupo para elegir tema, actividad o alumno.',
+        steps: [
+          'Escribe las opciones, una por línea, o pulsa “Usar mi grupo”.',
+          'Pulsa “¡Girar!” y espera a que se detenga.',
+          '“Quitar de la ruleta” saca al ganador para que no vuelva a salir.',
+        ],
+        tip: 'Todas las opciones tienen la misma probabilidad.',
+      },
+      {
+        id: 'bingo', icon: '🔢', title: 'Bingo', tag: 'Cantador',
+        what: 'Saca números al azar sin repetir.',
+        steps: [
+          'Elige el rango de números.',
+          'Pulsa “Sacar número” cada vez que quieras cantar uno.',
+          'El tablero marca los que ya salieron.',
+          '“Reiniciar” empieza otra partida.',
+        ],
+        tip: 'La partida se conserva aunque recargues la página.',
+      },
+      {
+        id: 'dice', icon: '🎲', title: 'Dados', tag: 'Azar',
+        what: 'Dados de 4 a 100 caras para puntos, retos o decisiones.',
+        steps: [
+          'Elige el dado, la cantidad y, si quieres, cuánto sumar o restar.',
+          'Pulsa “Tirar”.',
+          'En “Más opciones” hay ventaja, desventaja, estilos y fórmulas como 2d20kh1+5.',
+        ],
+        tip: '“Últimas tiradas” guarda las diez más recientes.',
+      },
+      {
+        id: 'touch', icon: '✋', title: 'Orden por toque', tag: 'Pantalla táctil',
+        what: 'Sortea turnos sin lista: cada quien apoya un dedo y la app decide.',
+        steps: [
+          'Elige “Orden completo” (1º, 2º, 3º…) o “Elegir a uno”.',
+          'Cada participante apoya un dedo en la mesa oscura y lo deja quieto.',
+          'A los 2.5 segundos del último dedo sale el resultado.',
+          'Toca de nuevo o pulsa “Otra ronda” para repetir.',
+        ],
+        tip: 'A pantalla completa caben más manos y los círculos se ven desde el fondo del aula.',
+      },
     ],
-    tip: 'Al activar el Código Rojo aparece un cronómetro gigante en toda la pantalla.',
   },
   {
-    id: 'picker',
-    icon: '🎟️',
-    title: 'Sorteo',
-    tag: 'Turnos justos',
-    what: 'Rifa turnos o participaciones de forma equitativa: nadie vuelve a salir hasta que todos hayan salido al menos una vez.',
-    steps: [
-      'Escribe los nombres de los alumnos o equipos, uno por línea.',
-      'Pulsa “Elegir alumno” para sacar un nombre al azar.',
-      'Revisa el “Historial Reciente” para ver a quién ya le tocó.',
-      'Usa “Cargar ejemplo” para probarlo o “Limpiar todo” para borrar la lista. En “Mis listas de clase” guardas varios grupos y los cambias con “Cargar”.',
+    titulo: 'Seguimiento', icon: '📈',
+    items: [
+      {
+        id: 'progreso', icon: '🩺', title: 'Progreso RPG', tag: 'Motivación',
+        what: 'La participación del grupo como juego de rol: suman XP, suben de rango y ganan insignias.',
+        steps: [
+          'Da XP cuando el grupo participa bien. Si te equivocaste, “Corregir −10”.',
+          'La energía baja con “Quitar 10” y sube con “Recuperar 10”.',
+          'Toca una insignia para entregarla.',
+          'Lleva un progreso distinto por cada grupo y cambia entre ellos arriba.',
+        ],
+        tip: '“Reiniciar progreso” solo afecta al grupo abierto; tus listas y preguntas no se tocan.',
+      },
+      {
+        id: 'respaldo', icon: '💾', title: 'Respaldo', tag: 'Tus datos',
+        what: 'Guarda todo en un archivo o pásalo a otra computadora.',
+        steps: [
+          '“Exportar respaldo” descarga un archivo con todos tus datos.',
+          'En la otra computadora, “Importar respaldo” y elige ese archivo.',
+        ],
+        tip: 'Tus datos viven solo en este navegador. Exporta uno de vez en cuando.',
+      },
     ],
-    tip: 'La lista del Sorteo se comparte con Ruleta, Equipos y otras herramientas.',
-  },
-  {
-    id: 'teams',
-    icon: '👥',
-    title: 'Equipos',
-    tag: 'Agrupar',
-    what: 'Divide automáticamente los nombres del Sorteo en grupos equilibrados.',
-    steps: [
-      'Primero carga los nombres en la pestaña Sorteo.',
-      'Indica cuántos equipos quieres formar.',
-      'Pulsa “Generar” para repartirlos; usa “Rehacer” para otra combinación.',
-      'Toca “Limpiar” para borrar los equipos generados.',
-    ],
-    tip: 'El Examen grupal no usa estos equipos: toma como equipos los nombres de la lista del Sorteo (escribe ahí un equipo por línea).',
-  },
-  {
-    id: 'mecanicas',
-    icon: '🎯',
-    title: 'Mecánicas',
-    tag: 'Privado',
-    what: 'Sortea, solo para ti, una dinámica que el grupo aplica a la diapositiva que ya está proyectada. No muestra nada al grupo: tú lees la consigna en voz alta.',
-    steps: [
-      'Elige el nivel (Pregrado o Posgrado) y pulsa “Sortear mecánica”.',
-      'Lee la consigna en voz alta. En pregrado, añade la frase de arranque.',
-      'Opcional: “¿Quién?” elige a un alumno de tu lista; “Iniciar tiempo” da una cuenta regresiva silenciosa (vibra en celular).',
-      '“Otra mecánica” si no encaja con la lámina; “Siguiente lámina” repite la mecánica en la que sigue; “Hecho” o “Pasó” la registran.',
-    ],
-    tip: 'Ábrela en tu celular o en una ventana que no proyectes. No se repiten mecánicas hasta agotar todas.',
-  },
-];
-
-const HERRAMIENTAS = [
-  {
-    id: 'dice',
-    icon: '🎲',
-    title: 'Dado',
-    tag: 'Azar',
-    what: 'Lanza dados virtuales para decidir puntos, retos o eventos, con soporte para fórmulas de rol.',
-    steps: [
-      'Elige el Tipo de dado, la Cantidad y un modificador (+/–).',
-      'Pulsa “Tirar” para lanzar.',
-      'O escribe una fórmula avanzada (por ejemplo 2d20kh1 + 5) y pulsa “Fórmula”.',
-      'Usa “Dificultad (2d10)” para tiradas de reto rápidas.',
-    ],
-    tip: 'El panel “Récords y registro” guarda el historial de tus últimas tiradas.',
-  },
-  {
-    id: 'exam',
-    icon: '📋',
-    title: 'Examen Grupal',
-    tag: 'Concurso',
-    what: 'Un “game show” por equipos con marcador en tiempo real, música, comodines y un tablero de avance con avatares.',
-    steps: [
-      'Sube un archivo JSON con las preguntas o créalas con el editor visual (“Diseñar Examen”).',
-      'Ajusta el juego: temporizador, comodines (50/50, escudo, congelar), rebote y suspenso.',
-      'Deja activado “Barajar Respuestas” para que la correcta cambie de lugar en cada pregunta.',
-      'Los equipos son los nombres de la lista del Sorteo (uno por línea): cada uno elige su avatar y luego pulsas “Asignar turno”.',
-      'Pulsa “Modo Proyector” para ocupar toda la pantalla, sin hacer scroll: reloj grande, pregunta y respuestas (la letra se ajusta sola al largo del texto), tablero y clasificación. Cuando un equipo avanza, el tablero se acerca para que todos vean el movimiento (toca o pulsa Enter para saltarlo).',
-      'Sorpresas: algunas preguntas son doradas (XP x2), tres aciertos seguidos dan racha 🔥 y el tablero esconde casillas ❓ con cohetes, regalos, torbellinos y cáscaras de plátano.',
-    ],
-    tip: 'Usa “Copiar Plantilla” para ver el formato exacto del JSON de preguntas. Esc sale del modo proyector.',
-  },
-  {
-    id: 'ruleta',
-    icon: '🎡',
-    title: 'Ruleta',
-    tag: 'Azar',
-    what: 'Una ruleta giratoria para elegir un tema, una actividad o un estudiante al azar de forma visual.',
-    steps: [
-      'Escribe las opciones en el panel de la derecha, una por línea.',
-      'Pulsa “¡Girar!” y espera a que se detenga.',
-      '“Usar lista del Sorteo” vuelve a traer los nombres de tu grupo actual.',
-      '“Limpiar” cierra el aviso del ganador; para quitar opciones, bórralas del panel.',
-    ],
-    tip: 'Perfecta cuando quieres que la clase vea el resultado con emoción.',
-  },
-  {
-    id: 'bingo',
-    icon: '🔢',
-    title: 'Bingo',
-    tag: 'Dinámica',
-    what: 'Un cantador de números al azar sin repeticiones para dinámicas de bingo en clase.',
-    steps: [
-      'Elige el rango de números (1–20, 1–30, 1–50, 1–75 o 1–90).',
-      'Pulsa “Sacar número” cada vez que quieras cantar uno nuevo.',
-      'Consulta los “Números Cantados” y el progreso en pantalla.',
-      'Usa “Reiniciar” para empezar una partida nueva.',
-    ],
-    tip: 'Ningún número se repite hasta reiniciar la partida.',
-  },
-  {
-    id: 'trivia',
-    icon: '💡',
-    title: 'Trivia Relámpago',
-    tag: 'Preguntas',
-    what: 'Un desafío de preguntas rápidas con temporizador para dinamizar la participación individual.',
-    steps: [
-      'Escribe tu banco de preguntas con el formato pregunta | respuesta, una por línea.',
-      'Elige el tiempo por pregunta (15s a 60s).',
-      'Pulsa “Nueva pregunta” para comenzar el reto.',
-      'Registra aciertos y fallos con el marcador.',
-    ],
-    tip: 'La “Vista previa” te deja revisar todas las preguntas antes de jugar.',
-  },
-  {
-    id: 'touch',
-    icon: '✋',
-    title: 'Orden por toque',
-    tag: 'Táctil',
-    what: 'Sortea turnos sin listas: cada participante apoya un dedo en la mesa táctil y la app decide. Tiene dos modos: “Orden completo” (reparte 1º, 2º, 3º…) y “Elegir a uno” (marca sólo a un elegido).',
-    steps: [
-      'Elige el modo: Orden completo o Elegir a uno.',
-      'Cada participante apoya un dedo dentro de la mesa oscura; cada dedo nuevo reinicia la cuenta, así nadie se queda fuera.',
-      'Sin mover los dedos, espera a que los anillos de color se completen (2.5 s desde el último dedo).',
-      'Cada círculo muestra su número (o la estrella del elegido). Toca de nuevo, o pulsa “Otra ronda”, para repetir.',
-    ],
-    tip: 'Pulsa ⛶ para poner la mesa a pantalla completa: en tableta o pizarrón caben muchas más manos y los círculos se ven desde el fondo del aula.',
   },
 ];
 
@@ -183,24 +170,26 @@ const EXTRAS = [
   {
     icon: '⌨️',
     title: 'Atajos de teclado',
-    body: 'Pulsa 1, 2 o 3 para cambiar el semáforo (verde, amarillo, rojo) y R para activar o desactivar el Código Rojo, sin importar en qué pestaña estés. En el Examen grupal, 1-9 responden la pregunta y Enter avanza.',
+    body: '1, 2 y 3 cambian el semáforo. R abre o cierra el temporizador de silencio (30 segundos). En el Examen grupal, los números responden y Enter avanza.',
+  },
+  {
+    icon: '🔊',
+    title: 'Sonido',
+    body: 'El botón “Sonido”, al pie del menú, silencia o activa toda la app.',
   },
   {
     icon: '🎨',
-    title: 'Temas visuales',
-    body: 'Con el selector “Tema” al pie de la barra lateral cambia entre Prado, Lila, Kraft, Neza, Noche y Kawaii para adaptar los colores a tu gusto o al proyector.',
+    title: 'Colores',
+    body: 'Con “Tema”, al pie del menú, eliges la combinación que mejor se vea en tu proyector.',
   },
   {
     icon: '✏️',
-    title: 'Personaliza el encabezado',
-    body: 'Haz clic sobre el título y el subtítulo de la app para editarlos con el nombre de tu materia o curso.',
-  },
-  {
-    icon: '💾',
-    title: 'Tus datos se guardan solos',
-    body: 'Toda la información se guarda localmente en este navegador. Usa “Exportar respaldo” en Progreso RPG para respaldarla o llevarla a otro equipo.',
+    title: 'Tu materia en el encabezado',
+    body: 'Haz clic en el nombre de la materia o en el subtítulo para escribir los tuyos.',
   },
 ];
+
+const abrir = (id) => window.dispatchEvent(new CustomEvent('abrir-pestana', { detail: id }));
 
 const Help = () => {
   const goTo = (id) => {
@@ -220,42 +209,41 @@ const Help = () => {
         {item.steps.map((s, i) => <li key={i}>{s}</li>)}
       </ol>
       <p className="help-tip"><span aria-hidden>💡</span> {item.tip}</p>
+      <button type="button" className="btn btn-sm help-open" onClick={() => abrir(item.id)}>
+        Abrir {item.title} <ArrowRight size={14} aria-hidden />
+      </button>
     </div>
   );
 
   return (
     <div className="help-guide">
       <div className="card help-hero">
-        <div className="help-hero-emoji" aria-hidden>📖</div>
-        <h2>Guía de uso de Herramientas didácticas</h2>
-        <p>
-          Aquí encontrarás, paso a paso, para qué sirve y cómo usar cada parte de la app.
-          Toca cualquier herramienta del índice para saltar directo a su explicación.
-        </p>
-        <button
-          type="button"
-          className="btn compartido-6"
-          
-          onClick={() => window.dispatchEvent(new Event('abrir-bienvenida'))}
-        >
-          Ver la bienvenida otra vez
-        </button>
+        <h2>¿Qué necesitas hacer?</h2>
+        <p>Toca una herramienta para ver cómo se usa. Si es tu primera vez, empieza por Mi grupo.</p>
         <div className="help-index">
-          {[...GESTION, ...HERRAMIENTAS].map((it) => (
+          {GRUPOS.flatMap(g => g.items).map((it) => (
             <button key={it.id} className="help-index-chip" onClick={() => goTo(it.id)}>
               <span aria-hidden>{it.icon}</span> {it.title}
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className="btn compartido-6"
+          onClick={() => window.dispatchEvent(new Event('abrir-bienvenida'))}
+        >
+          Ver la bienvenida otra vez
+        </button>
       </div>
 
-      <div className="help-group-title"><span aria-hidden>🏫</span> Gestión de Clase</div>
-      <div className="help-list">{GESTION.map(renderItem)}</div>
+      {GRUPOS.map(g => (
+        <React.Fragment key={g.titulo}>
+          <h2 className="help-group-title"><span aria-hidden>{g.icon}</span> {g.titulo}</h2>
+          <div className="help-list">{g.items.map(renderItem)}</div>
+        </React.Fragment>
+      ))}
 
-      <div className="help-group-title"><span aria-hidden>🧰</span> Herramientas</div>
-      <div className="help-list">{HERRAMIENTAS.map(renderItem)}</div>
-
-      <div className="help-group-title"><span aria-hidden>✨</span> Trucos y extras</div>
+      <h2 className="help-group-title"><span aria-hidden>✨</span> Trucos</h2>
       <div className="card help-extras">
         {EXTRAS.map((e) => (
           <div key={e.title} className="help-extra">
@@ -267,10 +255,6 @@ const Help = () => {
           </div>
         ))}
       </div>
-
-      <p className="smallout help-foot">
-        ¿Lista para empezar? Vuelve a <strong>Clase en Vivo</strong> y proyecta la app en tu aula.
-      </p>
     </div>
   );
 };

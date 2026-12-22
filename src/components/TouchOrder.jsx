@@ -327,10 +327,10 @@ const TouchOrder = ({ isActive = true }) => {
                 <div className={`touch-stage${immersive ? ' is-immersive' : ''}`} ref={stageRef}>
                     <div className="touch-bar">
                         <div className="seg" role="group" aria-label="Modo de sorteo">
-                            <button type="button" className={mode === 'order' ? 'on' : ''} onClick={() => switchMode('order')}>
+                            <button type="button" aria-pressed={mode === 'order'} className={mode === 'order' ? 'on' : ''} onClick={() => switchMode('order')}>
                                 Orden completo
                             </button>
-                            <button type="button" className={mode === 'one' ? 'on' : ''} onClick={() => switchMode('one')}>
+                            <button type="button" aria-pressed={mode === 'one'} className={mode === 'one' ? 'on' : ''} onClick={() => switchMode('one')}>
                                 Elegir a uno
                             </button>
                         </div>
@@ -358,6 +358,7 @@ const TouchOrder = ({ isActive = true }) => {
                                 className="icon-btn"
                                 onClick={() => setSoundOn(s => !s)}
                                 aria-pressed={soundOn}
+                                aria-label="Sonido de la mesa"
                                 title={soundOn ? 'Silenciar' : 'Activar sonido'}
                             >
                                 {soundOn ? '🔊' : '🔇'}

@@ -1,15 +1,19 @@
 import { test, expect, openTab, pane } from './fixtures';
 
-test.describe('Dado', () => {
+test.describe('Dados', () => {
   test('tirada normal, fórmula con Enter y límite de cantidad', async ({ page }) => {
-    await openTab(page, 'Dado');
+    await openTab(page, 'Dados');
     const count = pane(page).locator('input[type=number]').first();
     await count.fill('500');
     await expect(count).toHaveValue('20');
     await count.fill('2');
-    await pane(page).getByRole('button', { name: 'Tirar' }).click();
-    await expect(pane(page).locator('.smallout').first()).toHaveText(/Total: \d+/);
+    await pane(page).getByRole('button', { name: 'Tirar', exact: true }).click();
+    await expect(pane(page).locator('.smallout').first()).toHaveText(/^2d6: .*= \d+$/);
+    // Los dados se dibujan en la mesa con su valor.
+    await expect(pane(page).locator('.dice-tray .poly-dice-text')).toHaveCount(2);
+    await expect(pane(page).locator('.dice-tray .poly-dice-text').first()).toHaveText(/^\s*[1-6]\s*$/);
 
+    await pane(page).locator('summary').click();
     const formula = pane(page).locator('input[placeholder^="Fórmula"]');
     await formula.fill('2d6+1');
     await formula.press('Enter');

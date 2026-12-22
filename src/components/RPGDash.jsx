@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { Download, Upload, RotateCcw } from 'lucide-react';
+import { RotateCcw, Trash2 } from 'lucide-react';
 import { usePersistence } from '../hooks/usePersistence';
 import { useNotifications } from './NotificationContext';
 import { useGSAP } from '@gsap/react';
@@ -8,7 +8,7 @@ import CountUp from './CountUp';
 import confetti from 'canvas-confetti';
 import gsap from 'gsap';
 import { RNG } from '../utils/rng';
-import { listExams, getExam, saveExam } from '../utils/examStore';
+import { guardarGrupoActivo } from '../utils/grupos';
 
 const BADGES = [
     { id: 'eye', name: 'Ojo Clínico', nameGen: 'Gran Observador', icon: '👁️', detail: 'Detectar un síntoma o detalle clave' },
@@ -19,15 +19,9 @@ const BADGES = [
 
 const VACIO_GRUPO = { xp: 0, health: 100, badges: [] };
 
-// Foto del progreso del grupo activo, para guardarla en gruposRPG antes de cambiar.
-const guardarGrupoActivo = (s) => ({
-    ...(s.gruposRPG || {}),
-    [s.grupoActivo || 'General']: { xp: s.xp, health: s.health, badges: s.badges },
-});
-
-const RPGDash = ({ theme, updateTheme }) => {
-    const { state, updateState, resetState, importState } = usePersistence();
-    const { notify, confirm, alert } = useNotifications();
+const RPGDash = () => {
+    const { state, updateState, resetProgress } = usePersistence();
+    const { notify, confirm } = useNotifications();
     const [promotion, setPromotion] = useState(null);
     const [nuevoGrupo, setNuevoGrupo] = useState('');
     const grupoActivo = state.grupoActivo || 'General';
@@ -116,14 +110,12 @@ const RPGDash = ({ theme, updateTheme }) => {
     };
 
     const handleXP = (amount) => {
-        updateState({ xp: Math.max(0, state.xp + amount) });
-        if (amount > 0) {
-            notify(`+${amount} XP ganado`, 'xp', '📈');
-        }
+        updateState(prev => ({ xp: Math.max(0, prev.xp + amount) }));
+        if (amount > 0) notify(`+${amount} XP para ${grupoActivo}`, 'xp', '📈');
     };
 
     const handleHealth = (amount) => {
-        updateState({ health: Math.min(100, Math.max(0, state.health + amount)) });
+        updateState(prev => ({ health: Math.min(100, Math.max(0, prev.health + amount)) }));
     };
 
     const toggleBadge = (id) => {
@@ -135,89 +127,36 @@ const RPGDash = ({ theme, updateTheme }) => {
 
         if (!isUnlocked) {
             const badge = BADGES.find(b => b.id === id);
-            notify(`¡Logro desbloqueado: ${badge.name}!`, 'achievement', badge.icon);
+            notify(`¡Insignia obtenida: ${mode === 'medical' ? badge.name : badge.nameGen}!`, 'achievement', badge.icon);
         }
-    };
-
-    // Respaldo total: progreso + lista de alumnos + títulos + tema, en un archivo.
-    // Incluye también los exámenes de la biblioteca (IndexedDB), para que cambiar de
-    // computadora no obligue a volver a escribirlos.
-    const exportData = async () => {
-        let examenes = [];
-        try {
-            const lista = await listExams();
-            examenes = (await Promise.all(lista.map(e => getExam(e.id)))).filter(Boolean);
-        } catch (err) {
-            console.warn('No se pudieron leer los exámenes para el respaldo:', err);
-        }
-        const backup = {
-            app: 'medclass-pro',
-            type: 'backup',
-            version: 2,
-            exportedAt: new Date().toISOString(),
-            state: { ...state, gruposRPG: guardarGrupoActivo(state) },
-            examenes,
-            theme: theme || localStorage.getItem('app-theme') || 'theme-memphis',
-        };
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backup, null, 2));
-        const downloadAnchorNode = document.createElement('a');
-        downloadAnchorNode.setAttribute("href", dataStr);
-        downloadAnchorNode.setAttribute("download", `herramientas-didacticas-respaldo-${new Date().toISOString().slice(0, 10)}.json`);
-        document.body.appendChild(downloadAnchorNode);
-        downloadAnchorNode.click();
-        downloadAnchorNode.remove();
-        notify('Respaldo exportado', 'achievement', '💾');
-    };
-
-    const importData = async (e) => {
-        const file = e.target.files?.[0];
-        e.target.value = ''; // permitir volver a importar el mismo archivo
-        if (!file) return;
-
-        let data;
-        try {
-            data = JSON.parse(await file.text());
-        } catch {
-            return await alert('Archivo inválido', 'No se pudo leer el archivo. Debe ser un respaldo .json de Herramientas didácticas.');
-        }
-
-        // Acepta el respaldo nuevo ({ state, theme }) y también exportaciones
-        // antiguas donde el archivo era el estado plano.
-        const incoming = data && typeof data.state === 'object' ? data.state : data;
-        if (!incoming || typeof incoming !== 'object' || (incoming.xp === undefined && incoming.pickerItems === undefined)) {
-            return await alert('Archivo no reconocido', 'El archivo no parece un respaldo de progreso de Herramientas didácticas.');
-        }
-
-        const ok = await confirm(
-            'Restaurar respaldo',
-            'Esto reemplazará el progreso, la lista de alumnos, los títulos y el tema actuales por los del respaldo. ¿Continuar?'
-        );
-        if (!ok) return;
-
-        importState(incoming);
-        if (data && data.theme && updateTheme) updateTheme(data.theme);
-        let examenes = 0;
-        if (Array.isArray(data.examenes)) {
-            for (const ex of data.examenes) {
-                if (!ex || typeof ex.id !== 'string' || typeof ex.name !== 'string' || !Array.isArray(ex.questions)) continue;
-                try {
-                    await saveExam({ id: ex.id, name: ex.name, questions: ex.questions });
-                    examenes++;
-                } catch { /* se omite el examen que no se pudo guardar */ }
-            }
-            window.dispatchEvent(new Event('examenes-cambiaron'));
-        }
-        notify(examenes ? `Respaldo restaurado (${examenes} examen(es))` : 'Respaldo restaurado', 'achievement', '✅');
     };
 
     const handleReset = async () => {
         const confirmed = await confirm(
             "Reiniciar progreso",
-            `¿Reiniciar XP, salud y logros del grupo "${grupoActivo}"? Los demás grupos, la lista de alumnos y el título se conservan.`
+            `¿Poner en cero el XP, la energía y las insignias de "${grupoActivo}"? Lo demás se conserva: otros grupos, lista, participación y preguntas.`,
+            'Reiniciar'
         );
         if (confirmed) {
-            resetState(true); // preserveRoster
+            prevXpRef.current = 0;
+            resetProgress();
         }
+    };
+
+    const eliminarGrupo = async () => {
+        const otro = listaGrupos.find(g => g !== grupoActivo);
+        if (!otro) return;
+        const ok = await confirm('Eliminar grupo', `¿Eliminar "${grupoActivo}" con su XP, energía e insignias? No se puede deshacer.`, 'Eliminar grupo');
+        if (!ok) return;
+        const destino = gruposGuardados[otro] || VACIO_GRUPO;
+        prevRankRef.current = getRank(destino.xp);
+        prevXpRef.current = destino.xp;
+        updateState(prev => {
+            const mapa = { ...prev.gruposRPG };
+            delete mapa[grupoActivo];
+            const d = mapa[otro] || VACIO_GRUPO;
+            return { gruposRPG: mapa, grupoActivo: otro, xp: d.xp, health: d.health, badges: d.badges };
+        });
     };
 
     return (
@@ -228,6 +167,9 @@ const RPGDash = ({ theme, updateTheme }) => {
                     <select aria-label="Grupo de progreso" value={grupoActivo} onChange={(e) => cambiarGrupo(e.target.value)}>
                         {listaGrupos.map(g => <option key={g} value={g}>{g}</option>)}
                     </select>
+                    {listaGrupos.length > 1 && (
+                        <button type="button" className="btn btn-sm danger" onClick={eliminarGrupo} aria-label={`Eliminar el grupo ${grupoActivo}`}><Trash2 size={16} aria-hidden /></button>
+                    )}
                     <span className="muted">Cada grupo tiene su propio XP, energía e insignias.</span>
                 </div>
                 <form className="group-bar-new" onSubmit={(e) => { e.preventDefault(); cambiarGrupo(nuevoGrupo); }}>
@@ -245,7 +187,7 @@ const RPGDash = ({ theme, updateTheme }) => {
             <div className="grid rpg-grid">
                 <div className="card card-main rpg-rank">
                     <div className="compartido-1" >
-                        <h2>Jerarquía</h2>
+                        <h2>Nivel del grupo</h2>
                         <select
                             aria-label="Modo de jerarquía"
                             className="pill rpgdash-1" 
@@ -257,7 +199,7 @@ const RPGDash = ({ theme, updateTheme }) => {
                             <option value="general">🎓 General</option>
                         </select>
                     </div>
-                    <p className="muted compartido-6" >Sigue tu evolución {mode === 'medical' ? 'profesional' : 'académica'} y acumula experiencia.</p>
+                    <p className="muted compartido-6" >Suma XP cuando el grupo participa y sube de rango.</p>
                     <div className="row compartido-4" >
                         <div>
                             <motion.div 
@@ -286,6 +228,7 @@ const RPGDash = ({ theme, updateTheme }) => {
                     <div className="row">
                         <button className="btn" onClick={() => handleXP(10)}>+10 XP (Acierto)</button>
                         <button className="btn" onClick={() => handleXP(50)}>+50 XP (gran logro)</button>
+                        <button className="btn danger" onClick={() => handleXP(-10)} disabled={state.xp === 0}>Corregir −10</button>
                     </div>
                 </div>
 
@@ -301,8 +244,8 @@ const RPGDash = ({ theme, updateTheme }) => {
                     </div>
                     <div className="divider"></div>
                     <div className="row">
-                        <button className="btn danger" onClick={() => handleHealth(-10)}>Daño (Fallo)</button>
-                        <button className="btn good" onClick={() => handleHealth(10)}>Recuperar (+10)</button>
+                        <button className="btn danger" onClick={() => handleHealth(-10)}>Quitar 10</button>
+                        <button className="btn good" onClick={() => handleHealth(10)}>Recuperar 10</button>
                     </div>
                 </div>
 
@@ -338,32 +281,23 @@ const RPGDash = ({ theme, updateTheme }) => {
                         ))}
                     </motion.div>
                     <div className="muted rpgdash-4" >
-                        {state.badges.length} / {BADGES.length} logros desbloqueados
+                        {state.badges.length} / {BADGES.length} insignias obtenidas
                     </div>
                 </div>
 
-                <div className="card card-quiet rpg-backup">
-                    <h2>Respaldo de datos</h2>
-                    <div className="rpg-backup-body">
-                    <div className="smallout">Respalda o restaura todo (progreso, alumnos, títulos y tema) en un archivo. Ideal para pasar del proyector a tu celular sin nube.</div>
-                    <div className="row rpgdash-5" >
-                        <button className="btn" onClick={exportData}><Download size={16} aria-hidden /> Exportar respaldo</button>
-                        <input type="file" accept=".json,application/json" onChange={importData} className="compartido-14"  id="rpg-import-input" />
-                        <label htmlFor="rpg-import-input" className="btn compartido-15" ><Upload size={16} aria-hidden /> Importar respaldo</label>
-                        <button className="btn danger" onClick={handleReset}><RotateCcw size={16} aria-hidden /> Reiniciar progreso</button>
-                    </div>
-                    </div>
+                <div className="rpg-backup">
+                    <button className="btn btn-sm danger" onClick={handleReset}><RotateCcw size={16} aria-hidden /> Reiniciar progreso de {grupoActivo}</button>
                 </div>
             </div>
 
             {promotion && (
-                <div className="promotion-overlay" onClick={() => setPromotion(null)}>
+                <div className="promotion-overlay" role="status" onClick={() => setPromotion(null)}>
                     <PromotionStars />
                     <div className="promotion-content">
                         <div className="promotion-badge">🎓</div>
                         <div className="promotion-title">¡SUBIDA DE NIVEL!</div>
                         <div className="promotion-rank">{promotion}</div>
-                        <div className="smallout rpgdash-6" >Tu prestigio {mode === 'medical' ? 'médico' : 'académico'} ha crecido.</div>
+                        <div className="smallout rpgdash-6" >{grupoActivo} acaba de subir de rango.</div>
                     </div>
                 </div>
             )}

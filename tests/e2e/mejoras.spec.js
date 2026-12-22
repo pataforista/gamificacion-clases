@@ -3,6 +3,7 @@ import { test, expect, openTab, pane } from './fixtures';
 
 test('pegar preguntas en texto las pasa al editor y avisa si falta la correcta', async ({ page }) => {
   await openTab(page, 'Examen grupal');
+  await pane(page).getByRole('button', { name: 'Pegar como texto' }).click();
   await pane(page).getByRole('button', { name: 'Usar ejemplo' }).click();
   await pane(page).getByRole('button', { name: 'Revisar en el editor' }).click();
   await expect(pane(page).getByText('Pregunta #2')).toBeVisible();
@@ -14,21 +15,23 @@ test('pegar preguntas en texto las pasa al editor y avisa si falta la correcta',
 });
 
 test('los alumnos ausentes no salen en las demás herramientas', async ({ page }) => {
-  await openTab(page, 'Sorteo');
+  await openTab(page, 'Mi grupo');
   await pane(page).locator('textarea').fill('Ana\nLuis\nMaría');
   await pane(page).getByRole('button', { name: 'Ana', exact: true }).click();
   await expect(pane(page).getByRole('button', { name: /Ana/ })).toHaveAttribute('aria-pressed', 'true');
   await openTab(page, 'Ruleta');
-  await pane(page).getByRole('button', { name: 'Usar lista del Sorteo' }).click();
+  await pane(page).getByRole('button', { name: 'Usar mi grupo' }).click();
   const texto = await pane(page).locator('textarea').inputValue();
   expect(texto).not.toMatch(/Ana/);
   expect(texto).toMatch(/Luis/);
 });
 
 test('el registro de participación cuenta las salidas del sorteo', async ({ page }) => {
-  await openTab(page, 'Sorteo');
+  await openTab(page, 'Mi grupo');
   await pane(page).locator('textarea').fill('Ana\nLuis');
+  await openTab(page, 'Sorteo');
   for (let i = 0; i < 3; i++) await pane(page).getByRole('button', { name: 'Elegir alumno' }).click();
+  await openTab(page, 'Mi grupo');
   const filas = pane(page).locator('.part-table tbody tr');
   await expect(filas).toHaveCount(2);
   const salidas = await filas.evaluateAll(trs => trs.map(tr => Number(tr.children[1].textContent)));
@@ -48,10 +51,10 @@ test('cada grupo de Progreso RPG guarda su propio XP', async ({ page }) => {
 
 test('el respaldo incluye los exámenes de la biblioteca', async ({ page }) => {
   await openTab(page, 'Examen grupal');
-  await pane(page).getByRole('button', { name: /Diseñar examen/ }).click();
+  await pane(page).getByRole('button', { name: 'Escribir preguntas' }).click();
   await pane(page).getByPlaceholder('Nombre del examen').fill('Repaso anatomía');
-  await pane(page).getByRole('button', { name: /Guardar en biblioteca/ }).click();
-  await openTab(page, 'Progreso RPG');
+  await pane(page).getByRole('button', { name: 'Guardar', exact: true }).click();
+  await openTab(page, 'Respaldo');
   const descarga = page.waitForEvent('download');
   await pane(page).getByRole('button', { name: 'Exportar respaldo' }).click();
   const archivo = await descarga;
@@ -62,8 +65,10 @@ test('el respaldo incluye los exámenes de la biblioteca', async ({ page }) => {
 
 test('los ajustes del examen se recuerdan al recargar', async ({ page }) => {
   await openTab(page, 'Examen grupal');
-  await pane(page).getByLabel('Suspenso (redoble)').uncheck();
+  await pane(page).locator('summary', { hasText: 'Ajustes del juego' }).click();
+  await pane(page).getByLabel(/Suspenso/).uncheck();
   await page.reload();
   await openTab(page, 'Examen grupal');
-  await expect(pane(page).getByLabel('Suspenso (redoble)')).not.toBeChecked();
+  await pane(page).locator('summary', { hasText: 'Ajustes del juego' }).click();
+  await expect(pane(page).getByLabel(/Suspenso/)).not.toBeChecked();
 });

@@ -60,7 +60,7 @@ test.describe('Mecánicas (uso privado del docente)', () => {
   test('¿Quién?, cronómetro y registro de la sesión', async ({ page }) => {
     await openTab(page, 'Mecánicas');
     await sortear(page);
-    await pane(page).getByRole('button', { name: '¿Quién?' }).click();
+    await pane(page).getByRole('button', { name: '¿Quién participa?' }).click();
     await expect(pane(page).getByText(/Participa: /)).toBeVisible();
     await pane(page).getByRole('button', { name: 'Iniciar tiempo' }).click();
     await expect(pane(page).getByTestId('cronometro')).toBeVisible();

@@ -1,24 +1,36 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 
-const Dialog = ({ isOpen, title, message, onConfirm, onCancel, type = 'alert' }) => {
+const Dialog = ({ isOpen, title, message, onConfirm, onCancel, type = 'alert', accion }) => {
     const confirmRef = useRef(null);
     const cancelRef = useRef(null);
+    const panelRef = useRef(null);
 
     // Esc cierra (equivale a "Cancelar"). El foco inicial va a "Entendido" en
     // los avisos y a "Cancelar" en las confirmaciones, para que un Enter
     // distraído nunca borre nada.
     useEffect(() => {
         if (!isOpen) return;
+        const antes = document.activeElement;
         (type === 'confirm' ? cancelRef : confirmRef).current?.focus();
         const onKey = (e) => {
             if (e.key === 'Escape') {
                 e.preventDefault();
                 onCancel?.();
+            } else if (e.key === 'Tab') {
+                // El foco no sale del diálogo mientras está abierto.
+                const botones = [...(panelRef.current?.querySelectorAll('button') || [])];
+                if (botones.length === 0) return;
+                const i = botones.indexOf(document.activeElement);
+                e.preventDefault();
+                botones[(i + (e.shiftKey ? -1 : 1) + botones.length) % botones.length].focus();
             }
         };
         window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
+        return () => {
+            window.removeEventListener('keydown', onKey);
+            if (antes instanceof HTMLElement && antes.isConnected) antes.focus();
+        };
     }, [isOpen, onCancel, type]);
 
     return (
@@ -39,6 +51,7 @@ const Dialog = ({ isOpen, title, message, onConfirm, onCancel, type = 'alert' })
                     />
 
                     <motion.div
+                        ref={panelRef}
                         className="dialog-panel"
                         initial={{ opacity: 0, y: 16, rotate: -1.5 }}
                         animate={{ opacity: 1, y: 0, rotate: 0 }}
@@ -57,7 +70,7 @@ const Dialog = ({ isOpen, title, message, onConfirm, onCancel, type = 'alert' })
                                 </button>
                             )}
                             <button ref={confirmRef} className="btn primary" onClick={onConfirm}>
-                                {type === 'confirm' ? 'Confirmar' : 'Entendido'}
+                                {type === 'confirm' ? (accion || 'Confirmar') : 'Entendido'}
                             </button>
                         </div>
                     </motion.div>

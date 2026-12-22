@@ -1,7 +1,9 @@
 import { test, expect, openTab, pane, audioLog, clearAudio } from './fixtures';
 
-const TABS = ['Clase en vivo', 'Control de flujo', 'Sorteo', 'Equipos', 'Mecánicas', 'Progreso RPG',
-  'Examen grupal', 'Trivia', 'Ruleta', 'Bingo', 'Dado', 'Orden por toque', 'Ayuda'];
+const TABS = [
+  'Mi grupo', 'Equipos', 'Clase en vivo', 'Sorteo', 'Mecánicas',
+  'Examen grupal', 'Trivia', 'Ruleta', 'Bingo', 'Dados', 'Orden por toque', 'Progreso RPG', 'Respaldo', 'Ayuda',
+];
 
 test('todas las pestañas cargan sin errores', async ({ page }) => {
   for (const name of TABS) {
@@ -18,8 +20,9 @@ test('el selector de tema cambia la clase del documento', async ({ page }) => {
 });
 
 test('Esc cierra un cuadro de diálogo', async ({ page }) => {
-  await openTab(page, 'Sorteo');
-  await pane(page).getByRole('button', { name: 'Limpiar todo' }).click();
+  await openTab(page, 'Mi grupo');
+  await pane(page).getByRole('button', { name: 'Cargar ejemplo' }).click();
+  await pane(page).getByRole('button', { name: 'Limpiar lista' }).click();
   await expect(page.getByRole('alertdialog')).toBeVisible();
   // En una confirmación el foco inicial está en "Cancelar".
   await expect(page.getByRole('button', { name: 'Cancelar' })).toBeFocused();
@@ -34,7 +37,7 @@ test('cambiar de pestaña no borra el progreso de Bingo ni de Equipos', async ({
   await expect(pane(page).getByText(/^1 de 30 números sacados/)).toBeVisible();
 
   await openTab(page, 'Equipos');
-  await pane(page).getByRole('button', { name: 'Generar' }).click();
+  await pane(page).getByRole('button', { name: 'Formar equipos' }).click();
   const before = await pane(page).locator('li').allInnerTexts();
 
   await openTab(page, 'Ruleta');
@@ -46,11 +49,12 @@ test('cambiar de pestaña no borra el progreso de Bingo ni de Equipos', async ({
 
 test('el examen conserva la partida, pausa el reloj y no responde con teclas desde otra pestaña', async ({ page }) => {
   await openTab(page, 'Examen grupal');
+  await pane(page).locator('summary', { hasText: 'Ajustes del juego' }).click();
   await pane(page).locator('input[type=range]').fill('5'); // reloj de 5 s
-  await pane(page).getByText('Diseñar examen').click();
-  await pane(page).getByText('Añadir Pregunta').click();
+  await pane(page).getByText('Escribir preguntas').click();
+  await pane(page).getByText('Añadir pregunta').click();
   await pane(page).locator('input[placeholder="Escribe la pregunta aquí..."]').nth(1).fill('Segunda');
-  await pane(page).getByText('Guardar y Jugar').click();
+  await pane(page).getByText('Guardar y jugar').click();
   for (let i = 0; i < 4; i++) await pane(page).locator('button[aria-pressed]').nth(i).click();
   await pane(page).getByText('¡Comenzar Examen!').click();
   await expect(pane(page).getByText('PREGUNTA AL AIRE')).toBeVisible();

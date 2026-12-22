@@ -31,7 +31,7 @@ const AvatarSelector = ({ teams = [], onComplete, onBack }) => {
     return (
       <div className="card avatarselector-1" >
         <h2>Sin equipos</h2>
-        <p className="muted">Escribe los nombres de los equipos en la pestaña Sorteo y vuelve a empezar.</p>
+        <p className="muted">Forma equipos en la pestaña Equipos o escribe tu lista en Mi grupo, y vuelve a empezar.</p>
         {onBack && <button className="btn" onClick={onBack}>Volver</button>}
       </div>
     );
@@ -84,7 +84,7 @@ const AvatarSelector = ({ teams = [], onComplete, onBack }) => {
               aria-pressed={isMine}
               onClick={() => handleSelect(path)}
             >
-              {isEmoji ? path : <img src={path} alt="avatar" loading="lazy" className="avatarselector-11"  />}
+              {isEmoji ? path : <img src={path} alt={`Personaje ${path.split('/').pop().replace(/\.\w+$/, '')}`} loading="lazy" className="avatarselector-11"  />}
             </button>
           );
         })}

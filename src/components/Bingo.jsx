@@ -5,14 +5,16 @@ import confetti from 'canvas-confetti';
 import { RNG } from '../utils/rng';
 import { useAudio } from './AudioContext';
 import { useFullscreen } from '../hooks/useFullscreen';
-
-const RANGES = [20, 30, 50, 75, 90];
+import { usePersistence, RANGOS_BINGO } from '../hooks/usePersistence';
+import { useNotifications } from './NotificationContext';
 
 const Bingo = () => {
   const { playSFX } = useAudio();
-  const [maxNum, setMaxNum] = useState(30);
-  const [called, setCalled] = useState([]);
-  const [current, setCurrent] = useState(null);
+  const { confirm } = useNotifications();
+  const { state, updateState } = usePersistence();
+  // La partida se guarda: recargar por accidente no obliga a empezar de nuevo.
+  const { max: maxNum, sacados: called } = state.bingo;
+  const [current, setCurrent] = useState(called.at(-1) ?? null);
   const [rolling, setRolling] = useState(false);
   const timerRef = useRef(null);
   const fsRef = useRef(null);
@@ -48,7 +50,7 @@ const Bingo = () => {
         const finalPool = Array.from({ length: maxNum }, (_, i) => i + 1).filter(n => !calledSet.has(n));
         const chosen = finalPool[RNG.int(0, finalPool.length - 1)];
         setCurrent(chosen);
-        setCalled(prev => [...prev, chosen]);
+        updateState(prev => ({ bingo: { ...prev.bingo, sacados: [...prev.bingo.sacados, chosen] } }));
         setRolling(false);
         playSFX('boing');
 
@@ -59,17 +61,22 @@ const Bingo = () => {
         }
       }
     }, 70);
-  }, [done, called, maxNum, playSFX]);
+  }, [done, called, maxNum, playSFX, updateState]);
 
   // Al cambiar de pestaña a mitad de una extracción, detener la animación.
   useEffect(() => () => clearInterval(timerRef.current), []);
 
-  const reset = () => {
+  const reset = async (nuevoMax = maxNum) => {
+    if (called.length > 0 && !(await confirm(
+      'Empezar otra partida',
+      `Se borrarán los ${called.length} números que ya salieron.`,
+      'Empezar de nuevo',
+    ))) return;
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
     }
-    setCalled([]);
+    updateState({ bingo: { max: nuevoMax, sacados: [] } });
     setCurrent(null);
     setRolling(false);
   };
@@ -81,20 +88,20 @@ const Bingo = () => {
       {/* Left: caller panel */}
       <div ref={fsRef} className="card card-main fs-card compartido-3" >
         <div className="row compartido-4" >
-          <h2 className="compartido-5" >Bingo — Cantador</h2>
+          <h2 className="compartido-5" >Cantador</h2>
           <button className="btn btn-sm" onClick={toggleFullscreen}>
             {isFullscreen ? <><Minimize2 size={16} aria-hidden /> Salir</> : <><Maximize2 size={16} aria-hidden /> Proyector</>}
           </button>
         </div>
-        <p className="muted compartido-6" >Genera números al azar sin repeticiones para dinámicas de bingo en clase.</p>
-
-        <div className="row compartido-6" >
-          <span className="bingo-1" >Rango:</span>
-          {RANGES.map(r => (
+        <div className="row range-row compartido-6" >
+          <span className="bingo-1" >Números:</span>
+          {RANGOS_BINGO.map(r => (
             <button
               key={r}
-              className={`btn range-btn${maxNum === r ? ' primary' : ''}`}
-              onClick={() => { reset(); setMaxNum(r); }}
+              className={`btn range-btn${maxNum === r ? ' selected' : ''}`}
+              aria-pressed={maxNum === r}
+              disabled={rolling}
+              onClick={() => { if (r !== maxNum) reset(r); }}
             >
               1–{r}
             </button>
@@ -137,7 +144,7 @@ const Bingo = () => {
           >
             {done ? '¡Todos sacados!' : rolling ? 'Sacando…' : 'Sacar número'}
           </button>
-          <button className="btn danger" onClick={reset}>
+          <button className="btn danger" onClick={() => reset()} disabled={called.length === 0 || rolling}>
             Reiniciar
           </button>
         </div>

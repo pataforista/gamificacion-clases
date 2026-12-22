@@ -2,13 +2,16 @@ import { test, expect, openTab, pane, audioLog, clearAudio } from './fixtures';
 
 const startExam = async (page, { extraQuestion = false, duration } = {}) => {
   await openTab(page, 'Examen grupal');
-  if (duration) await pane(page).locator('input[type=range]').fill(String(duration));
-  await pane(page).getByText('Diseñar examen').click();
+  if (duration) {
+    await pane(page).locator('summary', { hasText: 'Ajustes del juego' }).click();
+    await pane(page).locator('input[type=range]').fill(String(duration));
+  }
+  await pane(page).getByText('Escribir preguntas').click();
   if (extraQuestion) {
-    await pane(page).getByText('Añadir Pregunta').click();
+    await pane(page).getByText('Añadir pregunta').click();
     await pane(page).locator('input[placeholder="Escribe la pregunta aquí..."]').nth(1).fill('Segunda pregunta');
   }
-  await pane(page).getByText('Guardar y Jugar').click();
+  await pane(page).getByText('Guardar y jugar').click();
   await expect(pane(page).getByText('¡Elige tu personaje!')).toBeVisible();
 };
 
@@ -35,7 +38,7 @@ test('partida completa: avatares, apuesta final y respuesta con teclado', async 
   for (let i = 0; i < 4; i++) await pane(page).locator('button[aria-pressed]').nth(i).click();
   await pane(page).getByText('¡Comenzar Examen!').click();
   await expect(pane(page).getByText('LA GRAN FINAL')).toBeVisible();
-  await pane(page).getByText('Confirmar Apuesta y Ver Pregunta').click();
+  await pane(page).getByText('Ver la pregunta').click();
   await expect(pane(page).getByText('PREGUNTA AL AIRE')).toBeVisible();
   // Las opciones vienen barajadas: la tecla depende de dónde cayó "La piel".
   const textos = await pane(page).locator('.exam-options button').allTextContents();
@@ -72,6 +75,7 @@ test('tiempo agotado pasa al rebote con un solo zumbido', async ({ page }) => {
 test.describe('Barajado de respuestas', () => {
   test('viene activado por defecto', async ({ page }) => {
     await openTab(page, 'Examen grupal');
+    await pane(page).locator('summary', { hasText: 'Ajustes del juego' }).click();
     await expect(pane(page).getByLabel(/Barajar respuestas/)).toBeChecked();
   });
 
