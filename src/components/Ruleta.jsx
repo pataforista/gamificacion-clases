@@ -1,14 +1,16 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import confetti from 'canvas-confetti';
 import { motion, AnimatePresence } from 'motion/react';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { cleanLines, RNG } from '../utils/rng';
 import { useAudio } from './AudioContext';
 import { useNotifications } from './NotificationContext';
+import { usePersistence } from '../hooks/usePersistence';
 import { useFullscreen } from '../hooks/useFullscreen';
 
 const COLOR_VARS = ['--primary', '--secondary', '--good', '--warn', '--error'];
 
+const TAU = 2 * Math.PI;
 const POINTER_ANGLE = -Math.PI / 2; // 12 o'clock
 
 // Canvas 2D does NOT resolve CSS variables — we read them from the document root.
@@ -41,23 +43,18 @@ const Ruleta = ({ items = [] }) => {
   const fsRef = useRef(null);
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(fsRef);
   const rotationRef = useRef(0);
-  const velocityRef = useRef(0);
   const animRef = useRef(null);
   const lastIdxRef = useRef(0);
 
-  const [options, setOptions] = useState([]);
-  const [inputText, setInputText] = useState('');
+  const { state, updateState } = usePersistence();
+  // Opciones propias (se recuerdan) o, si no hay, la lista del grupo tal como
+  // estaba al abrir la ruleta.
+  const [listaInicial, setListaInicial] = useState(items);
+  const inputText = state.ruletaTexto ?? listaInicial.join('\n');
+  const options = useMemo(() => cleanLines(inputText), [inputText]);
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState(null);
   const [history, setHistory] = useState([]);
-
-  // Sync from shared pickerItems on first load
-  useEffect(() => {
-    if (items.length > 0 && options.length === 0) {
-      setOptions(items);
-      setInputText(items.join('\n'));
-    }
-  }, [items]); // eslint-disable-line
 
   const drawWheel = useCallback((rotation) => {
     const canvas = canvasRef.current;
@@ -187,32 +184,42 @@ const Ruleta = ({ items = [] }) => {
 
     setWinner(null);
     setSpinning(true);
-    // Random speed using crypto RNG
-    velocityRef.current = 0.22 + (RNG.int(0, 150) / 1000);
 
-    const animate = () => {
-      rotationRef.current += velocityRef.current;
-      velocityRef.current *= 0.983;
+    // Primero se elige al ganador con el generador criptográfico y después se
+    // calcula el giro que lo deja bajo la aguja: todas las opciones tienen la
+    // misma probabilidad y el giro dura igual en cualquier pantalla.
+    const n = options.length;
+    const arc = TAU / n;
+    const idx = RNG.int(0, n - 1);
+    const dentro = 0.12 + RNG.float() * 0.76; // lejos del borde: no hay dudas de quién ganó
+    const inicio = rotationRef.current % TAU;
+    const meta = POINTER_ANGLE - (idx + dentro) * arc;
+    const calmado = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const vueltas = calmado ? 0 : RNG.int(5, 7);
+    const recorrido = (((meta - inicio) % TAU) + TAU) % TAU + vueltas * TAU;
+    const duracion = calmado ? 600 : 4500;
+    const t0 = performance.now();
+
+    const animate = (now) => {
+      const p = Math.min(1, Math.max(0, (now - t0) / duracion));
+      rotationRef.current = inicio + recorrido * (1 - (1 - p) ** 3);
       drawWheel(rotationRef.current);
-
-      if (velocityRef.current > 0.002) {
-        // Play click sound when passing segments
-        const currentIdx = getWinnerIndex(rotationRef.current);
-        if (currentIdx !== lastIdxRef.current) {
+      if (p < 1) {
+        const bajoAguja = getWinnerIndex(rotationRef.current);
+        if (bajoAguja !== lastIdxRef.current) {
           playSFX('click');
-          lastIdxRef.current = currentIdx;
+          lastIdxRef.current = bajoAguja;
         }
         animRef.current = requestAnimationFrame(animate);
-      } else {
-        const idx = getWinnerIndex(rotationRef.current);
-        const won = options[idx];
-        setWinner(won);
-        setHistory(prev => [won, ...prev].slice(0, 8));
-        setSpinning(false);
-        playSFX('correct');
-        confetti({ particleCount: 100, spread: 70, origin: { x: 0.5, y: 0.35 } });
-        if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+        return;
       }
+      const won = options[idx];
+      setWinner({ texto: won, idx });
+      setHistory(prev => [won, ...prev].slice(0, 8));
+      setSpinning(false);
+      playSFX('correct');
+      if (!calmado) confetti({ particleCount: 100, spread: 70, origin: { x: 0.5, y: 0.35 } });
+      if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
     };
     animRef.current = requestAnimationFrame(animate);
   };
@@ -220,8 +227,12 @@ const Ruleta = ({ items = [] }) => {
   useEffect(() => () => { if (animRef.current) cancelAnimationFrame(animRef.current); }, []);
 
   const handleTextChange = (e) => {
-    setInputText(e.target.value);
-    setOptions(cleanLines(e.target.value));
+    updateState({ ruletaTexto: e.target.value });
+    setWinner(null);
+  };
+
+  const quitarGanador = () => {
+    updateState({ ruletaTexto: options.filter((_, i) => i !== winner.idx).join('\n') });
     setWinner(null);
   };
 
@@ -229,13 +240,11 @@ const Ruleta = ({ items = [] }) => {
     <div className="grid">
       <div ref={fsRef} className="card card-main fs-card ruleta-1" >
         <div className="row ruleta-2" >
-          <h2 className="compartido-5" >Ruleta de decisiones</h2>
+          <h2 className="compartido-5" >Ruleta</h2>
           <button className="btn btn-sm" onClick={toggleFullscreen}>
             {isFullscreen ? <><Minimize2 size={16} aria-hidden /> Salir</> : <><Maximize2 size={16} aria-hidden /> Proyector</>}
           </button>
         </div>
-        <p className="muted compartido-6" >Gira la ruleta para elegir un tema, una actividad o un estudiante al azar.</p>
-
         <canvas
           ref={canvasRef}
           className={`wheel${spinning ? ' is-spinning' : ''}`}
@@ -251,9 +260,6 @@ const Ruleta = ({ items = [] }) => {
           <button className="btn primary compartido-11" onClick={spin} disabled={spinning} >
             {spinning ? 'Girando…' : '¡Girar!'}
           </button>
-          <button className="btn" onClick={() => setWinner(null)}>
-            Limpiar
-          </button>
         </div>
 
         <AnimatePresence>
@@ -266,10 +272,14 @@ const Ruleta = ({ items = [] }) => {
               exit={{ scale: 0, opacity: 0, x: '-50%', y: '-50%' }}
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
               className="winner-modal"
+              role="status"
             >
-              <div className="ruleta-5" >¡Eso cuate, el ganador es!</div>
-              <div className="ruleta-6" >{winner}</div>
-              <button className="btn primary" onClick={() => setWinner(null)}>¡Dale!</button>
+              <div className="ruleta-5" >¡El ganador es!</div>
+              <div className="ruleta-6" >{winner.texto}</div>
+              <div className="row compartido-7">
+                <button className="btn" onClick={quitarGanador} disabled={options.length <= 1}>Quitar de la ruleta</button>
+                <button className="btn primary" autoFocus onClick={() => setWinner(null)}>¡Listo!</button>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -278,21 +288,21 @@ const Ruleta = ({ items = [] }) => {
       <div className="card card-quiet">
         <div className="row compartido-4" >
           <h2 className="compartido-5" >Opciones ({options.length})</h2>
-          {/* La ruleta copia la lista del Sorteo sólo al abrirse; si después se
+          {/* La ruleta copia la lista del grupo sólo al abrirse; si después se
               carga otro grupo, este botón la vuelve a traer. */}
           <button
             className="btn btn-sm"
             disabled={spinning || items.length === 0}
             onClick={() => {
-              setOptions(items);
-              setInputText(items.join('\n'));
+              setListaInicial(items);
+              updateState({ ruletaTexto: null });
               setWinner(null);
             }}
           >
-            Usar lista del Sorteo
+            Usar mi grupo
           </button>
         </div>
-        <label className="ruleta-7" >Una opción por línea</label>
+        <label className="ruleta-7">Una por línea: temas, retos o nombres. Se guardan solas.</label>
         <textarea
           aria-label="Opciones de la ruleta"
           value={inputText}

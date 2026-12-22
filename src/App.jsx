@@ -1,19 +1,21 @@
-import React, { useState, lazy, Suspense, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { usePersistence } from './hooks/usePersistence';
-import { AudioProvider } from './components/AudioContext';
+import { AudioProvider, useAudio } from './components/AudioContext';
 import LiveClass from './components/LiveClass';
+import RedCode from './components/RedCode';
 import Welcome, { WELCOME_KEY } from './components/Welcome';
+import { esListaDemo } from './utils/participacion';
 import {
-  Activity, Trophy, Timer, Shuffle, Users, Dices, ClipboardCheck,
-  Disc3, Grid3x3, Zap, Hand, CircleHelp, Lightbulb, LayoutGrid, X,
+  Activity, Trophy, Shuffle, Users, Dices, ClipboardCheck, ListChecks, Save,
+  Disc3, Grid3x3, Zap, Hand, CircleHelp, Lightbulb, LayoutGrid, X, Volume2, VolumeX,
 } from 'lucide-react';
 
 // Only the landing tab (LiveClass) is eagerly imported. Every other tab is
 // lazy-loaded so heavy libraries (mathjs via rpg-dice-roller, gsap) stay out of
 // the initial bundle and load on demand when their tab is opened.
 const RPGDash = lazy(() => import('./components/RPGDash'));
-const FlowControl = lazy(() => import('./components/FlowControl'));
+const Roster = lazy(() => import('./components/Roster'));
+const Backup = lazy(() => import('./components/Backup'));
 const Dice = lazy(() => import('./components/Dice'));
 const Picker = lazy(() => import('./components/Picker'));
 const Teams = lazy(() => import('./components/Teams'));
@@ -37,17 +39,22 @@ const THEMES = [
 ];
 const DEFAULT_THEME = 'theme-prado';
 
-// Dos grupos: lo que se usa para conducir la clase y las dinámicas de juego.
+// El menú sigue el orden de una clase: antes (preparar), durante (conducir y
+// jugar) y después (dar seguimiento).
 const NAV_GROUPS = [
+  {
+    label: 'Preparar',
+    items: [
+      { id: 'grupo', label: 'Mi grupo', Icon: ListChecks },
+      { id: 'teams', label: 'Equipos', Icon: Users },
+    ],
+  },
   {
     label: 'En clase',
     items: [
       { id: 'live', label: 'Clase en vivo', Icon: Activity },
-      { id: 'control', label: 'Control de flujo', Icon: Timer },
       { id: 'picker', label: 'Sorteo', Icon: Shuffle },
-      { id: 'teams', label: 'Equipos', Icon: Users },
       { id: 'mecanicas', label: 'Mecánicas', Icon: Lightbulb },
-      { id: 'progreso', label: 'Progreso RPG', Icon: Trophy },
     ],
   },
   {
@@ -57,39 +64,98 @@ const NAV_GROUPS = [
       { id: 'trivia', label: 'Trivia', Icon: Zap },
       { id: 'ruleta', label: 'Ruleta', Icon: Disc3 },
       { id: 'bingo', label: 'Bingo', Icon: Grid3x3 },
-      { id: 'dice', label: 'Dado', Icon: Dices },
+      { id: 'dice', label: 'Dados', Icon: Dices },
       { id: 'touch', label: 'Orden por toque', Icon: Hand },
+    ],
+  },
+  {
+    label: 'Seguimiento',
+    items: [
+      { id: 'progreso', label: 'Progreso RPG', Icon: Trophy },
+      { id: 'respaldo', label: 'Respaldo', Icon: Save },
     ],
   },
 ];
 const HELP_TAB = { id: 'help', label: 'Ayuda', Icon: CircleHelp };
 const ALL_TABS = [...NAV_GROUPS.flatMap(g => g.items), HELP_TAB];
 const MODULE_IDS = ALL_TABS.map(t => t.id);
-// En celular caben pocas pestañas abajo: las tres más usadas quedan fijas y
-// el resto vive en la hoja «Más».
-const MOBILE_PRIMARY = ['live', 'picker', 'exam'];
+// En celular caben pocas pestañas abajo: las más usadas quedan fijas y el
+// resto vive en la hoja «Más».
+const MOBILE_PRIMARY = ['grupo', 'live', 'picker', 'exam'];
+// Herramientas que toman los nombres de la lista del grupo.
+const USAN_LISTA = ['live', 'picker', 'teams', 'mecanicas', 'trivia', 'ruleta'];
 // Una frase por herramienta: qué hace, dicho para quien la abre por primera vez.
 const TAB_HINTS = {
-  live: 'Lo esencial para dar la clase: semáforo, turno al azar, dados y código rojo.',
-  control: 'Pide silencio con un temporizador grande y elige al líder del día.',
-  picker: 'Escribe aquí tu lista, un nombre por línea. Las demás herramientas la usan.',
-  teams: 'Reparte tu lista en equipos al azar con un clic.',
+  grupo: 'Tu lista de alumnos: la usan todas las herramientas. Marca aquí quién no vino.',
+  teams: 'Reparte tu lista en equipos al azar y juega el examen con ellos.',
+  live: 'Lo esencial para dar la clase: semáforo, silencio, turno al azar y dados.',
+  picker: 'Elige al azar quién participa. Nadie repite hasta que pasen todos.',
   mecanicas: 'Solo para ti: te sugiere una dinámica para la diapositiva que estás mostrando.',
-  progreso: 'Premia al grupo con XP, energía e insignias. Aquí también respaldas tus datos.',
   exam: 'Concurso por equipos con tablero. Pulsa «Probar con un ejemplo» para verlo en un minuto.',
   trivia: 'Preguntas rápidas con tiempo para un alumno elegido al azar.',
   ruleta: 'Gira frente al grupo para elegir tema, actividad o alumno.',
   bingo: 'Saca números sin repetir para un bingo en clase.',
   dice: 'Dados virtuales para puntos, retos o decisiones.',
   touch: 'En tableta o celular: cada quien pone un dedo y la app decide el orden.',
+  progreso: 'Premia al grupo con XP, energía e insignias.',
+  respaldo: 'Guarda todo en un archivo o pásalo a otra computadora.',
   help: 'Cómo usar cada herramienta, paso a paso.',
 };
-const MOBILE_SHORT = { live: 'En vivo', exam: 'Examen', control: 'Flujo', progreso: 'Progreso', touch: 'Toque' };
+const MOBILE_SHORT = { grupo: 'Grupo', live: 'En vivo', exam: 'Examen', progreso: 'Progreso', touch: 'Toque' };
+
+const tabDeURL = () => {
+  const id = window.location.hash.slice(1);
+  return MODULE_IDS.includes(id) ? id : 'live';
+};
+
+// Texto que se edita sobre el propio rótulo. Enter termina, vacío recupera el
+// texto de ejemplo y lo pegado entra sin formato.
+const EditableText = ({ value, placeholder, label, className, onSave }) => {
+  const ref = useRef(null);
+  useEffect(() => { if (ref.current) ref.current.textContent = value || placeholder; }, [value, placeholder]);
+  return (
+    <span
+      ref={ref}
+      className={`${className} editable-text`}
+      role="textbox"
+      aria-label={label}
+      tabIndex={0}
+      title={`${label}: haz clic para editar`}
+      contentEditable
+      suppressContentEditableWarning
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
+        if (e.key === 'Escape') { e.currentTarget.textContent = value || placeholder; e.currentTarget.blur(); }
+      }}
+      onPaste={(e) => {
+        e.preventDefault();
+        document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/\s+/g, ' '));
+      }}
+      onBlur={(e) => {
+        const texto = e.currentTarget.textContent.trim();
+        const limpio = texto === placeholder ? '' : texto;
+        e.currentTarget.textContent = limpio || placeholder;
+        if (limpio !== value) onSave(limpio);
+      }}
+    />
+  );
+};
+
+const SoundToggle = () => {
+  const { muted, toggleMute } = useAudio();
+  const Icon = muted ? VolumeX : Volume2;
+  return (
+    <button type="button" className="tab sound-toggle" aria-pressed={!muted} aria-label="Sonido de la app" onClick={toggleMute}>
+      <Icon size={18} strokeWidth={2} aria-hidden />
+      <span>{muted ? 'Sin sonido' : 'Sonido'}</span>
+    </button>
+  );
+};
 
 const App = () => {
   const { state, updateState } = usePersistence();
-  const [activeTab, setActiveTab] = useState('live');
-  const [visited, setVisited] = useState(() => new Set(['live']));
+  const [activeTab, setActiveTab] = useState(tabDeURL);
+  const [visited, setVisited] = useState(() => new Set([tabDeURL()]));
   const [moreOpen, setMoreOpen] = useState(false);
   const [showWelcome, setShowWelcome] = useState(() => {
     try { return localStorage.getItem(WELCOME_KEY) !== '1'; } catch { return false; }
@@ -99,16 +165,27 @@ const App = () => {
     try { localStorage.setItem(WELCOME_KEY, '1'); } catch { /* sin almacenamiento */ }
     if (goTo) openTab(goTo);
   };
-  const openTab = (id) => {
+  const mostrar = (id) => {
     setActiveTab(id);
     setMoreOpen(false);
     setVisited(prev => (prev.has(id) ? prev : new Set(prev).add(id)));
+    window.scrollTo(0, 0);
   };
+  // La pestaña queda en la dirección: recargar no te saca de donde estabas y el
+  // botón «Atrás» del navegador vuelve a la herramienta anterior.
+  const openTab = (id) => {
+    if (tabDeURL() !== id || !window.location.hash) window.history.pushState(null, '', `#${id}`);
+    mostrar(id);
+  };
+  useEffect(() => {
+    const onPop = () => mostrar(tabDeURL());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('app-theme');
     return THEMES.some(t => t.id === saved) ? saved : DEFAULT_THEME;
   });
-  const [globalTimer, setGlobalTimer] = useState(0);
 
   const updateTheme = (requested) => {
     // Un respaldo antiguo puede traer un tema que ya no existe.
@@ -122,39 +199,21 @@ const App = () => {
     document.body.classList.add(theme);
   }, [theme]);
 
-  // Global Timer Sync for Overlay — single source of truth for red-code countdown
-  useEffect(() => {
-    if (!state.isRedCodeActive || !state.redCodeEndTime) {
-      if (globalTimer !== 0) setGlobalTimer(0);
-      return;
-    }
-    const tick = () => {
-      const diff = Math.max(0, Math.ceil((state.redCodeEndTime - Date.now()) / 1000));
-      setGlobalTimer(diff);
-      if (diff === 0) {
-        updateState({ isRedCodeActive: false, redCodeEndTime: null });
-        if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
-      }
-    };
-    tick();
-    const interval = setInterval(tick, 250);
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.isRedCodeActive, state.redCodeEndTime]);
-
   // Keyboard Shortcuts (skip when typing in inputs or editable header)
   useEffect(() => {
     const handleKeyDown = (e) => {
       const t = e.target;
       if (!t) return;
       if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable) return;
+      // Con un diálogo delante, las teclas no deben mover lo que está detrás.
+      if (!state.isRedCodeActive && document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
       // Ctrl+R (recargar), Ctrl+1 (cambiar de pestaña del navegador) y una
       // tecla mantenida no deben tocar el semáforo ni el código rojo.
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
 
       // El Examen Grupal usa 1-9 para responder opciones: ahí las teclas
       // numéricas no deben cambiar el semáforo.
-      const numericShortcutsEnabled = activeTab !== 'exam';
+      const numericShortcutsEnabled = activeTab !== 'exam' && !state.isRedCodeActive;
 
       switch(e.key.toLowerCase()) {
         case '1': if (numericShortcutsEnabled) updateState({ traffic: 'green' }); break;
@@ -197,30 +256,31 @@ const App = () => {
   }, [moreOpen]);
 
   const activeLabel = ALL_TABS.find(t => t.id === activeTab)?.label || '';
+  useEffect(() => { document.title = `${activeLabel} · Herramientas didácticas`; }, [activeLabel]);
 
-  const baseItems = state.pickerItems && state.pickerItems.length > 0
-    ? state.pickerItems
-    : ['Estudiante A', 'Estudiante B', 'Residente', 'Interno', 'Jefe'];
   // Los alumnos que no vinieron hoy no salen en ninguna herramienta.
-  const ausentes = state.ausentes || [];
-  const pickerItems = baseItems.filter(n => !ausentes.includes(n));
-
-  const setPickerItems = (items) => updateState({ pickerItems: items });
+  const lista = state.pickerItems;
+  const pickerItems = useMemo(() => lista.filter(n => !state.ausentes.includes(n)), [lista, state.ausentes]);
+  const sinLista = lista.length === 0 || esListaDemo(lista);
+  const numAusentes = lista.length - pickerItems.length;
+  // El temporizador de silencio tapa la pantalla: los juegos con reloj se pausan.
+  const libre = !state.isRedCodeActive;
 
   const renderModule = (id, isActive) => {
     switch (id) {
       case 'live': return <LiveClass pickerItems={pickerItems} />;
-      case 'progreso': return <RPGDash theme={theme} updateTheme={updateTheme} />;
-      case 'control': return <FlowControl pickerItems={pickerItems} />;
+      case 'progreso': return <RPGDash />;
+      case 'grupo': return <Roster />;
+      case 'respaldo': return <Backup theme={theme} updateTheme={updateTheme} />;
       case 'dice': return <Dice />;
       case 'touch': return <TouchOrder isActive={isActive} />;
-      case 'picker': return <Picker items={state.pickerItems || []} onItemsChange={setPickerItems} />;
+      case 'picker': return <Picker pickerItems={pickerItems} />;
       case 'teams': return <Teams pickerItems={pickerItems} />;
-      case 'exam': return <GroupExam pickerItems={pickerItems} isActive={isActive} />;
+      case 'exam': return <GroupExam pickerItems={pickerItems} isActive={isActive && libre} />;
       case 'ruleta': return <Ruleta items={pickerItems} />;
       case 'mecanicas': return <Mecanicas pickerItems={pickerItems} />;
       case 'bingo': return <Bingo />;
-      case 'trivia': return <Trivia pickerItems={pickerItems} isActive={isActive} />;
+      case 'trivia': return <Trivia pickerItems={pickerItems} isActive={isActive && libre} />;
       case 'help': return <Help />;
       default: return null;
     }
@@ -232,11 +292,7 @@ const App = () => {
       className={`tab ${activeTab === id ? 'active' : ''}`}
       aria-current={activeTab === id ? 'page' : undefined}
       title={TAB_HINTS[id]}
-      onClick={(e) => {
-        openTab(id);
-        // En móvil la navegación se desliza: deja la pestaña elegida a la vista.
-        e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-      }}
+      onClick={() => openTab(id)}
     >
       <Icon size={18} strokeWidth={2} aria-hidden />
       <span>{label}</span>
@@ -248,24 +304,6 @@ const App = () => {
       <div className={`app-container ${theme}`}>
         {/* Floating Traffic Bar */}
         <div className={`floating-traffic-bar active-${state.traffic}`} />
-
-        {/* Global Red Code Overlay */}
-        <AnimatePresence>
-          {state.isRedCodeActive && (
-            <motion.div 
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
-              exit={{ opacity: 0 }}
-              className="red-code-overlay active"
-            >
-              <div className="red-code-label">ATENCIÓN PLENA</div>
-              <div className="giant-timer">{globalTimer}</div>
-              <button className="btn primary" onClick={() => updateState({ isRedCodeActive: false, redCodeEndTime: null })}>
-                Cerrar Temporizador
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         <div className="app-shell">
         <aside className="sidebar">
@@ -287,6 +325,7 @@ const App = () => {
 
           <div className="sidebar-foot">
             {renderTab(HELP_TAB)}
+            <SoundToggle />
             <label className="theme-picker">
               <span>Tema</span>
               <select value={theme} onChange={(e) => updateTheme(e.target.value)} aria-label="Tema visual">
@@ -363,24 +402,27 @@ const App = () => {
         <div className="workspace">
         <header className="topbar">
           <div className="course-line">
-            <span
-              className="course-title editable-text"
-              title="Haz clic para editar el nombre de la materia"
-              contentEditable
-              suppressContentEditableWarning
-              onBlur={(e) => updateState({ customTitle: e.target.innerText.trim() })}
-            >
-              {state.customTitle || "Nombre de la materia"}
-            </span>
-            <span
-              className="subtitle editable-text"
-              title="Haz clic para editar el subtítulo"
-              contentEditable
-              suppressContentEditableWarning
-              onBlur={(e) => updateState({ customSubtitle: e.target.innerText.trim() })}
-            >
-              {state.customSubtitle || "Gamificación para la clase de medicina"}
-            </span>
+            <EditableText
+              className="course-title"
+              label="Nombre de la materia"
+              placeholder="Nombre de la materia"
+              value={state.customTitle}
+              onSave={(customTitle) => updateState({ customTitle })}
+            />
+            <EditableText
+              className="subtitle"
+              label="Subtítulo"
+              placeholder="Gamificación para la clase de medicina"
+              value={state.customSubtitle}
+              onSave={(customSubtitle) => updateState({ customSubtitle })}
+            />
+            {!sinLista && (
+              <button type="button" className="roster-chip" onClick={() => openTab('grupo')} title="Ver mi grupo">
+                <Users size={15} aria-hidden />
+                {pickerItems.length} presente{pickerItems.length === 1 ? '' : 's'}
+                {numAusentes > 0 && ` · ${numAusentes} ausente${numAusentes === 1 ? '' : 's'}`}
+              </button>
+            )}
           </div>
           {/* El título grande nombra la herramienta abierta: así el proyector
               dice en qué estamos y no repite el nombre de la app. */}
@@ -389,6 +431,15 @@ const App = () => {
         </header>
 
         <main>
+          {sinLista && USAN_LISTA.includes(activeTab) && (
+            <div className="first-step" role="note">
+              <div>
+                <strong>Primer paso: escribe la lista de tu grupo.</strong>
+                <span>{lista.length === 0 ? ' Tu lista está vacía y esta herramienta la necesita.' : ' Ahora mismo se usan nombres de ejemplo.'}</span>
+              </div>
+              <button type="button" className="btn primary" onClick={() => openTab('grupo')}>Ir a Mi grupo</button>
+            </div>
+          )}
           <div className="content">
             {/* Los módulos ya abiertos se quedan montados (sólo se ocultan): así
                 cambiar de pestaña a mitad de un examen, un bingo o un sorteo de
@@ -410,6 +461,9 @@ const App = () => {
         </main>
         </div>
         </div>
+        {/* Va al final: su efecto de música corre después de que el juego
+            abierto apague la suya. */}
+        <RedCode />
       </div>
     </AudioProvider>
   );

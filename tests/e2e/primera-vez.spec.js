@@ -7,7 +7,7 @@ test('la primera vez aparece la bienvenida y lleva a escribir la lista', async (
   await expect(bienvenida).toBeVisible();
   await bienvenida.getByRole('button', { name: 'Escribir mi lista' }).click();
   await expect(bienvenida).toHaveCount(0);
-  await expect(page.locator('h1.title')).toHaveText('Sorteo');
+  await expect(page.locator('h1.title')).toHaveText('Mi grupo');
   await page.reload();
   await expect(page.getByRole('dialog', { name: 'Bienvenida' })).toHaveCount(0);
 });
@@ -15,8 +15,8 @@ test('la primera vez aparece la bienvenida y lleva a escribir la lista', async (
 appTest('cada herramienta explica para qué sirve y Ayuda reabre la bienvenida', async ({ page }) => {
   await expect(page.locator('.module-hint')).toContainText('semáforo');
   await expect(page.getByText('Primer paso: escribe la lista de tu grupo.')).toBeVisible();
-  await page.getByRole('button', { name: 'Ir a Sorteo' }).click();
-  await expect(page.locator('h1.title')).toHaveText('Sorteo');
+  await page.getByRole('button', { name: 'Ir a Mi grupo' }).click();
+  await expect(page.locator('h1.title')).toHaveText('Mi grupo');
   await pane(page).getByRole('button', { name: 'Cargar ejemplo' }).click();
   await openTab(page, 'Clase en vivo');
   await expect(page.getByText('Primer paso: escribe la lista de tu grupo.')).toHaveCount(0);

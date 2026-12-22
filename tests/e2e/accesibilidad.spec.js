@@ -3,8 +3,8 @@ import { test, expect } from './fixtures';
 
 // Pestañas visibles en el menú (en el orden de la barra lateral).
 const PESTANAS = [
-  'Clase en vivo', 'Control de flujo', 'Sorteo', 'Equipos', 'Mecánicas', 'Progreso RPG',
-  'Examen grupal', 'Trivia', 'Ruleta', 'Bingo', 'Dado', 'Orden por toque', 'Ayuda',
+  'Mi grupo', 'Equipos', 'Clase en vivo', 'Sorteo', 'Mecánicas',
+  'Examen grupal', 'Trivia', 'Ruleta', 'Bingo', 'Dados', 'Orden por toque', 'Progreso RPG', 'Respaldo', 'Ayuda',
 ];
 const TEMAS = ['theme-prado', 'theme-lila', 'theme-kraft', 'theme-neza', 'theme-noche', 'theme-memphis'];
 

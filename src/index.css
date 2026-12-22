@@ -320,8 +320,8 @@ h4 { letter-spacing: 0.01em; }
   height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: 1.4rem;
-  padding: 1.3rem 0.9rem 1rem;
+  gap: 1rem;
+  padding: 1.1rem 0.9rem 0.9rem;
   background: var(--sidebar);
   color: var(--sidebar-text, #FBF6E9);
   border-right: var(--border-ink) solid var(--line);
@@ -366,7 +366,7 @@ h4 { letter-spacing: 0.01em; }
 .sidebar nav {
   display: flex;
   flex-direction: column;
-  gap: 1.2rem;
+  gap: 0.8rem;
 }
 
 .nav-group {
@@ -1523,8 +1523,9 @@ label { color: var(--text-secondary); font-size: var(--fs-base); font-weight: 60
 .red-code-label {
   font-size: var(--fs-xl);
   text-transform: uppercase;
-  letter-spacing: 0.5em;
-  color: var(--traffic-red);
+  letter-spacing: 0.3em;
+  margin-right: -0.3em;
+  color: #FF8A80;
   font-weight: 900;
   animation: text-pulse 1s infinite;
 }
@@ -1537,7 +1538,7 @@ label { color: var(--text-secondary); font-size: var(--fs-base); font-weight: 60
 /* Quick Dice in Live Dashboard */
 .quick-dice-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.5rem;
   margin-top: 1rem;
 }
@@ -2493,7 +2494,7 @@ select {
 .settings-grid .exam-duration { grid-column: 1 / -1; }
 
 /* ==========================================================================
-   Navegación en celular: 3 accesos fijos + «Más» (hoja con todas)
+   Navegación en celular: 4 accesos fijos + «Más» (hoja con todas)
    ========================================================================== */
 .mobile-nav, .more-sheet { display: none; }
 
@@ -2507,9 +2508,9 @@ select {
     bottom: 0;
     z-index: 60;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.35rem;
-    padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
     background: var(--sidebar);
     border-top: var(--border-ink) solid var(--line);
   }
@@ -2521,14 +2522,15 @@ select {
     gap: 0.15rem;
     min-width: 0;
     min-height: 54px;
-    padding: 0.35rem 0.25rem;
+    padding: 0.35rem 0.1rem;
     border: 2px solid transparent;
     border-radius: var(--radius-sm);
     background: transparent;
     color: var(--sidebar-text, #FBF6E9);
     font-family: var(--font-body);
-    font-size: var(--fs-sm);
+    font-size: 0.78rem;
     font-weight: 600;
+    letter-spacing: -0.01em;
     cursor: pointer;
   }
   .mnav-btn span {
@@ -2793,55 +2795,7 @@ select.pill,
 }
 .first-step > div { flex: 1 1 320px; }
 
-/* Pasos del examen, a la vista antes de empezar. */
-.exam-steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 0.6rem;
-  margin: 0.2rem 0 0.4rem;
-  padding: 0;
-  list-style: none;
-  counter-reset: paso;
-}
-.exam-steps li {
-  counter-increment: paso;
-  position: relative;
-  padding: 0.6rem 0.75rem 0.6rem 2.6rem;
-  border: 2px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--bg-tint);
-  color: var(--text-secondary);
-  font-size: var(--fs-sm);
-  line-height: 1.35;
-}
-.exam-steps li strong { color: var(--text); }
-.exam-steps li::before {
-  content: counter(paso);
-  position: absolute;
-  left: 0.6rem;
-  top: 0.55rem;
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 2px solid var(--line);
-  border-radius: 50%;
-  background: var(--warn);
-  color: var(--on-signal);
-  font-weight: 800;
-  font-size: 0.8rem;
-}
-
-/* ---- Sorteo: ausentes y participación ---- */
-.absent-box {
-  margin-top: 1rem;
-  padding: 0.8rem 0.9rem;
-  border: 2px dashed var(--line-soft);
-  border-radius: var(--radius-sm);
-  background: var(--bg-tint);
-}
-.absent-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
-.absent-head strong { display: inline-flex; align-items: center; gap: 0.4rem; }
+/* ---- Mi grupo: ausentes y participación ---- */
 .absent-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .absent-chip {
   min-height: 36px;
@@ -2904,27 +2858,22 @@ select.pill,
 .groupexam-16 { margin-top: 0.6rem; }
 .groupexam-62 { text-align: center; padding: 1rem; }
 .compartido-16 { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.groupexam-18 { justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 .groupexam-40 { display: flex; gap: 8px; align-items: center; }
 .groupexam-56 { font-size: 0.8rem; color: #ffeb3b; font-weight: bold; margin-top: 5px; }
 .compartido-17 { font-size: 0.75rem; }
 .groupexam-5 { margin: 6px 0; }
 .compartido-2 { font-weight: 900; }
 .compartido-15 { cursor: pointer; }
-.groupexam-8 { margin-bottom: 0.5rem; }
 .groupexam-61 { font-weight: bold; }
 .compartido-6 { margin-bottom: 1rem; }
 .groupexam-7 { padding: 6px; margin-top: 4px; }
 .groupexam-67 { font-size: 1.5rem; }
-.groupexam-19 { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .groupexam-28 { font-size: 0.85rem; font-weight: bold; }
 .groupexam-64 { margin-top: 2rem; }
 .groupexam-6 { display: flex; align-items: center; gap: 8px; }
 .compartido-19 { display: flex; flex-direction: column; gap: 8px; }
 .groupexam-26 { padding: 2px 8px; font-size: 0.8rem; }
-.compartido-18 { font-size: 0.8rem; }
 .groupexam-27 { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.8rem; }
-.compartido-14 { display: none; }
 .groupexam-30 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .groupexam-10 { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
 .groupexam-65 { display: flex; align-items: center; }
@@ -2932,7 +2881,6 @@ select.pill,
 .groupexam-25 { display: flex; gap: 6px; }
 .groupexam-12 { flex: 1; min-width: 140px; }
 .groupexam-36 { align-self: flex-start; margin-top: 5px; padding: 4px 10px; font-size: 0.8rem; }
-.groupexam-15 { margin-top: 8px; }
 .compartido-13 { width: 100%; }
 .groupexam-51 { margin: 15px 0; }
 .groupexam-69 { justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 2rem; }
@@ -2944,7 +2892,6 @@ select.pill,
 .groupexam-1 { display: flex; gap: 10px; align-items: center; }
 .groupexam-17 { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 1rem; }
 .groupexam-52 { font-weight: bold; display: block; margin-bottom: 8px; }
-.groupexam-9 { margin: 15px 0; flex-wrap: wrap; gap: 10px; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -2988,19 +2935,15 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.dice-1 { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; min-height: 180px; padding: 30px; align-items: center; }
+.dice-1 { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; min-height: 150px; padding: 18px; align-items: center; }
 .compartido-6 { margin-bottom: 1rem; }
-.compartido-12 { margin-bottom: 20px; }
 .dice-3 { margin-top: 15px; }
 .compartido-3 { display: flex; flex-direction: column; }
 .compartido-11 { flex: 1; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 .compartido-5 { margin: 0; }
-.flowcontrol-2 { display: flex; align-items: center; justify-content: space-between; }
 .compartido-6 { margin-bottom: 1rem; }
-.flowcontrol-3 { font-weight: 600; display: inline-flex; align-items: center; gap: 0.4rem; }
-.compartido-12 { margin-bottom: 20px; }
 .compartido-4 { justify-content: space-between; align-items: center; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
@@ -3011,7 +2954,6 @@ select.pill,
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 .liveclass-4 { width: 100%; padding: 1rem; }
-.liveclass-1 { text-align: center; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 .mecanicas-1 { width: 100%; min-height: 3rem; }
@@ -3025,12 +2967,12 @@ select.pill,
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 .compartido-16 { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .picker-10 { margin: 0.5rem 0 1rem; }
-.picker-8 { flex: 1; overflow: hidden; }
+.picker-8 { flex: 1; overflow-y: auto; }
 .compartido-17 { font-size: 0.75rem; }
 .compartido-5 { margin: 0; }
 .compartido-6 { margin-bottom: 1rem; }
 .picker-9 { grid-column: 1 / -1; }
-.picker-7 { display: flex; flex-direction: column; height: 400px; }
+.picker-7 { display: flex; flex-direction: column; max-height: 520px; }
 .picker-2 { min-height: 80px; display: flex; align-items: center; justify-content: center; }
 .compartido-19 { display: flex; flex-direction: column; gap: 8px; }
 .picker-6 { flex: 1; min-width: 0; }
@@ -3045,7 +2987,6 @@ select.pill,
 .rpgdash-4 { margin-top: 1rem; text-align: center; font-size: 0.85rem; }
 .rpgdash-3 { font-size: 0.8rem; font-weight: 600; }
 .compartido-4 { justify-content: space-between; align-items: center; }
-.rpgdash-5 { flex-wrap: wrap; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 .compartido-5 { margin: 0; }
@@ -3073,12 +3014,9 @@ select.pill,
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 .compartido-6 { margin-bottom: 1rem; }
 .compartido-7 { justify-content: center; }
-.trivia-8 { margin-top: 0.75rem; align-items: center; }
-.compartido-18 { font-size: 0.8rem; }
 .trivia-6 { font-size: 1.1rem; text-align: center; padding: 1rem; }
 .compartido-3 { display: flex; flex-direction: column; }
 .compartido-20 { margin-bottom: 0.75rem; }
-.trivia-1 { margin-bottom: 1rem; gap: 0.5rem; }
 .trivia-7 { text-align: center; padding: 2rem; font-size: 1rem; }
 .trivia-4 { flex: 1; display: flex; flex-direction: column; gap: 1rem; }
 
@@ -3089,7 +3027,6 @@ select.pill,
 .app-1 { text-align: center; padding: 2rem; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.animatedlist-1 { margin-bottom: 1rem; cursor: pointer; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -3126,7 +3063,6 @@ select.pill,
 .groupexam-20 { min-width: 150px; }
 .groupexam-33 { display: flex; align-items: center; gap: 10px; }
 .groupexam-32 { cursor: pointer; padding: 4px 10px; font-size: 0.8rem; }
-.compartido-14 { display: none; }
 .compartido-13 { width: 100%; }
 .compartido-11 { flex: 1; }
 .groupexam-34 { cursor: pointer; width: 18px; height: 18px; }
@@ -3149,7 +3085,6 @@ select.pill,
 .compartido-11 { flex: 1; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.compartido-14 { display: none; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 .ruleta-9 { display: flex; justify-content: space-between; }
@@ -3161,7 +3096,6 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.teams-2 { width: 80px; margin-top: 5px; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 
@@ -3214,8 +3148,6 @@ select.pill,
 .dice-6 { font-weight: 800; color: var(--good); }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.flowcontrol-1 { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 8px; }
-.flowcontrol-4 { font-size: var(--fs-lg); }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 .groupexam-24 { margin: 0; color: var(--primary); font-weight: 900; }
@@ -3228,7 +3160,6 @@ select.pill,
 .groupexam-53 { font-size: 1.5rem; font-weight: 900; color: var(--primary); margin-top: 5px; }
 .groupexam-63 { font-size: 2.5rem; color: var(--primary); }
 .groupexam-35 { flex: 1; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
-.groupexam-13 { text-align: left; background: var(--bg-secondary); border: 2px dashed var(--line); color: var(--text); padding: 1rem; border-radius: 12px; }
 .groupexam-49 { margin: 0; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; font-weight: 900; }
 .groupexam-60 { background: var(--error); color: white; text-align: center; padding: 10px; border: 3px solid var(--line); margin: 0; }
 .groupexam-3 { position: absolute; top: 100%; right: 0; margin-top: 10px; background: var(--bg); border: 3px solid var(--line); padding: 12px; border-radius: 16px; z-index: 1000; display: flex; flex-direction: column; gap: 6px; min-width: 230px; box-shadow: 0 15px 30px rgba(0,0,0,0.3); }
@@ -3254,7 +3185,6 @@ select.pill,
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
 .liveclass-5 { font-size: var(--fs-xl); min-height: 100px; display: flex; align-items: center; justify-content: center; flex-direction: column; }
 .liveclass-3 { font-size: var(--fs-xl); min-height: 100px; display: flex; align-items: center; justify-content: center; }
-.liveclass-2 { color: var(--error); }
 .liveclass-6 { font-size: var(--fs-base); color: var(--muted); }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
@@ -3277,9 +3207,7 @@ select.pill,
 
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
-.teams-4 { color: var(--primary); font-weight: 800; }
 .teams-3 { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
-.teams-1 { font-size: 0.8rem; color: var(--muted); }
 .teams-6 { padding: 8px 12px; background: rgba(255,255,255,0.03); border-radius: 8px; margin-bottom: 6px; font-size: 0.9rem; border: 1px solid rgba(255,255,255,0.05); }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
@@ -3294,7 +3222,6 @@ select.pill,
 .trivia-12 { color: var(--muted); min-width: 1.5rem; }
 .trivia-14 { color: var(--good); font-size: 0.75rem; }
 .trivia-13 { color: var(--text); font-size: 0.8rem; }
-.trivia-5 { display: inline-block; align-self: flex-start; border-color: var(--warn); color: var(--text); background: transparent; font-size: 0.9rem; padding: 0.3rem 0.8rem; font-weight: 700; }
 .trivia-2 { border-color: var(--good); color: var(--text); background: transparent; font-weight: 700; }
 
 /* Estilos fijos del examen grupal, pasados de la línea a clases. */
@@ -3935,7 +3862,215 @@ select.pill,
 .grow-1000 { flex: 1000 1 0; }
 
 /* Resultado del sorteo y alineación del texto animado (Shuffle). */
-.pick-result { font-size: 48px; font-weight: 900; }
 .shuffle-center { text-align: center; }
 .shuffle-left { text-align: left; }
 .shuffle-right { text-align: right; }
+
+/* ==========================================================================
+   Piezas compartidas por las herramientas
+   ========================================================================== */
+/* Título a la izquierda, acción secundaria a la derecha. */
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.8rem;
+  margin-bottom: 0.7rem;
+}
+.card-head h2 { margin: 0; display: inline-flex; align-items: center; gap: 0.45rem; }
+.card-actions { margin-top: 0.9rem; }
+.stack { display: flex; flex-direction: column; gap: 1.3rem; }
+.stack > .card { margin-bottom: 0; }
+.inline-field { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; }
+.inline-field input { width: 84px; }
+.field-warn {
+  margin: 0.6rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--warn);
+  color: var(--on-signal);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+/* El campo de archivo no se ve, pero sigue recibiendo el foco del teclado. */
+.file-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.file-hidden:focus-visible + label { outline: 3px dashed var(--line); outline-offset: 3px; }
+.more-options { margin-top: 1rem; }
+.more-options > summary { cursor: pointer; font-weight: 700; padding: 0.4rem 0; }
+.more-options > summary:focus-visible,
+.setup-step > summary:focus-visible { outline: 3px dashed var(--line); outline-offset: 3px; }
+
+/* Encabezado: cuántos alumnos hay hoy; lleva a Mi grupo. */
+.roster-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.35rem;
+  min-height: 28px;
+  padding: 0.1rem 0.65rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--bg-secondary);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.roster-chip:hover { background: var(--warn); color: var(--on-signal); }
+
+/* Mi grupo */
+.grid.roster-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+.roster-side { display: flex; flex-direction: column; gap: 1.3rem; }
+.roster-side > .card { margin-bottom: 0; }
+.roster-hint { margin-bottom: 0.6rem; }
+
+/* Clase en vivo */
+.quick-timer-extra { margin-top: 0.8rem; }
+.leader-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 2px dashed var(--line-soft);
+}
+.leader-line > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.red-code-actions { justify-content: center; }
+
+/* Sorteo */
+.grid.picker-grid { grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); }
+.round-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.8rem;
+  margin-top: 0.9rem;
+}
+.history-ol { margin: 0; padding: 0; list-style: none; }
+.history-ol li { padding: 0.5rem 0.2rem; border-bottom: 1px dashed var(--line-soft); }
+.history-ol li:first-child { font-weight: 800; }
+
+/* Equipos */
+.team-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1rem; }
+.team-card { margin-bottom: 0; }
+.team-card input.team-title {
+  width: 100%;
+  border: 2px solid transparent;
+  border-bottom: 2px dashed var(--line-soft);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+}
+.team-card input.team-title:hover, .team-card input.team-title:focus { border-color: var(--line); background: var(--bg); }
+.team-members { margin-top: 0.3rem; font-size: var(--fs-sm); line-height: 1.35; }
+
+/* Respaldo */
+.backup-text { margin-bottom: 1rem; line-height: 1.5; }
+
+/* Trivia */
+.trivia-score { align-items: center; }
+.trivia-student { font-size: var(--fs-lg); text-align: center; }
+.trivia-question {
+  padding: 1.2rem 0.5rem;
+  font-size: clamp(1.4rem, 2.6vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Dados */
+/* Primero se elige y se tira; el resultado queda justo debajo, sin rodar. */
+.dice-tray-container { margin-top: 1rem; }
+.dice-total { text-align: center; margin: 0.8rem 0; }
+.dice-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.8rem; margin-top: 0.8rem; }
+.dice-form > label { flex: 1 1 110px; margin: 0; }
+.dice-form > label :is(select, input) { width: 100%; margin-top: 0.25rem; }
+
+/* Ayuda */
+.help-open { align-self: flex-start; margin-top: 0.8rem; }
+
+/* Examen: preparar en tres pasos */
+.exam-setup { display: flex; flex-direction: column; gap: 1rem; }
+.setup-step {
+  padding: 1rem 1.1rem;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-tint);
+}
+.setup-step > h3 { margin: 0 0 0.8rem; }
+.setup-step h3 { display: inline-flex; align-items: center; gap: 0.6rem; }
+.setup-step > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1rem;
+  cursor: pointer;
+  list-style: none;
+}
+.setup-step > summary::-webkit-details-marker { display: none; }
+.setup-step > summary::after { content: 'Cambiar'; margin-left: auto; font-weight: 700; text-decoration: underline; }
+.setup-step[open] > summary::after { content: 'Listo'; }
+.setup-step > summary h3 { margin: 0; }
+.setup-step .settings-grid { margin-top: 1rem; }
+.setup-step .seg { margin-bottom: 0.8rem; }
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--warn);
+  color: var(--on-signal);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.exam-sources { margin-top: 0.8rem; }
+.editor-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; }
+.editor-bar input { flex: 1 1 200px; }
+.editor-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.editor-sub > .muted { margin-right: auto; }
+.add-question { align-self: center; }
+
+/* Pantallas bajas (portátiles): el menú completo, con el tema, cabe sin rodar. */
+@media (min-width: 901px) and (max-height: 860px) {
+  .sidebar { gap: 0.6rem; padding: 0.8rem 0.8rem 0.6rem; }
+  .sidebar nav { gap: 0.5rem; }
+  .nav-group { gap: 1px; }
+  .nav-group-label { padding-bottom: 0.1rem; font-size: var(--fs-sm); }
+  .tab { padding-block: 0.24rem; }
+  .sidebar-foot { gap: 0.25rem; padding-top: 0.5rem; }
+  .theme-picker { flex-direction: row; align-items: center; }
+  .theme-picker select { flex: 1; min-height: 36px; padding-block: 0.2rem; }
+}
+@media (max-width: 900px) {
+  .grid.roster-grid, .grid.picker-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 768px) {
+  .editor-bar .btn, .leader-line .btn, .round-line .btn, .card-head .btn, .inline-field .btn, .editor-sub .btn { width: auto; }
+}
+/* En celular .row se apila; estas filas cortas caben en una línea. */
+@media (max-width: 768px) {
+  .row.range-row, .row.trivia-score { flex-direction: row; align-items: center; }
+  .row.range-row > .bingo-1 { flex: 1 0 100%; }
+  .row.range-row > .btn { flex: 1 1 0; width: auto; padding-inline: 0.2rem; white-space: nowrap; }
+}
+.dice-form > .btn { flex: 1 1 110px; }

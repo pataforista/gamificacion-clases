@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import Dialog from './Dialog';
 import './Notifications.css';
@@ -11,16 +12,27 @@ export const useNotifications = () => {
     return ctx;
 };
 
+// En pantalla completa el navegador solo pinta el elemento ampliado: los avisos
+// deben colgarse de él o no se verían (y el diálogo dejaría la app esperando).
+const anfitrion = () => {
+    const el = document.fullscreenElement;
+    return el && el !== document.documentElement ? el : document.body;
+};
+
+const TITULOS = { xp: 'Progreso', achievement: 'Listo', result: 'Resultado' };
+
 let nextNotificationId = 0;
 
 export const NotificationProvider = ({ children }) => {
     const [notifications, setNotifications] = useState([]);
     const [dialog, setDialog] = useState({ isOpen: false });
+    const [host, setHost] = useState(() => document.body);
 
     const notify = useCallback((msg, type = 'xp', icon = '⭐') => {
         // Contador incremental: Date.now() colisionaba si llegaban dos
         // notificaciones en el mismo milisegundo (keys duplicadas).
         const id = ++nextNotificationId;
+        setHost(anfitrion());
         setNotifications((prev) => [...prev, { id, msg, type, icon }]);
 
         setTimeout(() => {
@@ -29,6 +41,7 @@ export const NotificationProvider = ({ children }) => {
     }, []);
 
     const showDialog = useCallback((config) => {
+        setHost(anfitrion());
         return new Promise((resolve) => {
             setDialog({
                 ...config,
@@ -45,13 +58,18 @@ export const NotificationProvider = ({ children }) => {
         });
     }, []);
 
-    const alert = (title, message) => showDialog({ title, message, type: 'alert' });
-    const confirm = (title, message) => showDialog({ title, message, type: 'confirm' });
+    const value = useMemo(() => ({
+        notify,
+        alert: (title, message) => showDialog({ title, message, type: 'alert' }),
+        // `accion` nombra el botón («Borrar lista») para no obligar a releer la pregunta.
+        confirm: (title, message, accion) => showDialog({ title, message, type: 'confirm', accion }),
+    }), [notify, showDialog]);
 
     return (
-        <NotificationContext.Provider value={{ notify, alert, confirm }}>
+        <NotificationContext.Provider value={value}>
             {children}
-            <div className="notification-container">
+            {createPortal(<>
+            <div className="notification-container" role="status" aria-live="polite">
                 <AnimatePresence>
                     {notifications.map((n) => (
                         <NotificationItem key={n.id} notification={n} />
@@ -59,6 +77,7 @@ export const NotificationProvider = ({ children }) => {
                 </AnimatePresence>
             </div>
             <Dialog {...dialog} />
+            </>, host)}
         </NotificationContext.Provider>
     );
 };
@@ -76,7 +95,7 @@ const NotificationItem = ({ notification }) => (
     >
         <div className="notification-icon">{notification.icon}</div>
         <div className="notification-content">
-            <div className="notification-title">{notification.type === 'xp' ? 'Progreso' : 'Logro'}</div>
+            <div className="notification-title">{TITULOS[notification.type] || 'Aviso'}</div>
             <div className="notification-msg">{notification.msg}</div>
         </div>
     </motion.div>

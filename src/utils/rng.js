@@ -4,9 +4,11 @@ export const cleanLines = (str) =>
         .map((s) => s.trim())
         .filter((s) => s.length > 0);
 
-export const RNG = {
-    _bags: new Map(),
+// Todas las herramientas que eligen a un alumno comparten esta ronda: quien ya
+// pasó en Clase en vivo no vuelve a salir en Trivia hasta que pasen los demás.
+export const RONDA_TURNOS = 'turnos';
 
+export const RNG = {
     int(min, max) {
         const range = max - min + 1;
         // Rejection sampling: descartar valores por encima del último múltiplo
@@ -103,14 +105,53 @@ export const RNG = {
         return list[this.int(0, list.length - 1)];
     },
 
-    resetBag(key) {
-        const bagKey = `bag-${key}`;
+    // ---- Ronda justa por NOMBRE ----
+    // Guarda quién ya salió, no posiciones de la lista: así la ronda se conserva
+    // aunque llegue un alumno tarde, se marque una ausencia o se reordene la lista.
+    _leerRonda(scope) {
         try {
-            const state = JSON.parse(sessionStorage.getItem('rng_bags') || '{}');
-            delete state[bagKey];
-            sessionStorage.setItem('rng_bags', JSON.stringify(state));
-        } catch (e) {
-            console.error(e);
+            const r = (JSON.parse(sessionStorage.getItem('rng_rondas') || '{}') || {})[scope];
+            if (r && Array.isArray(r.salieron)) return r;
+        } catch { /* sin almacenamiento */ }
+        return { salieron: [], ultimo: null };
+    },
+
+    _guardarRonda(scope, ronda) {
+        try {
+            const todas = JSON.parse(sessionStorage.getItem('rng_rondas') || '{}') || {};
+            if (ronda) todas[scope] = ronda; else delete todas[scope];
+            sessionStorage.setItem('rng_rondas', JSON.stringify(todas));
+        } catch { /* sin almacenamiento */ }
+    },
+
+    // Quiénes de `items` no han salido todavía en esta ronda. Los nombres
+    // repetidos cuentan tantas veces como aparezcan.
+    pendientes(items, scope) {
+        const ya = [...this._leerRonda(scope).salieron];
+        return (items || []).filter((n) => {
+            const i = ya.indexOf(n);
+            if (i === -1) return true;
+            ya.splice(i, 1);
+            return false;
+        });
+    },
+
+    pickFair(items, scope) {
+        if (!items || items.length === 0) return null;
+        const ronda = this._leerRonda(scope);
+        let candidatos = this.pendientes(items, scope);
+        if (candidatos.length === 0) {
+            // Ronda completa: empieza otra sin repetir de inmediato al último.
+            ronda.salieron = ronda.salieron.filter((n) => !items.includes(n));
+            const sinUltimo = items.filter((n) => n !== ronda.ultimo);
+            candidatos = sinUltimo.length > 0 ? sinUltimo : items;
         }
+        const elegido = candidatos[this.int(0, candidatos.length - 1)];
+        this._guardarRonda(scope, { salieron: [...ronda.salieron, elegido], ultimo: elegido });
+        return elegido;
+    },
+
+    resetRonda(scope) {
+        this._guardarRonda(scope, null);
     },
 };

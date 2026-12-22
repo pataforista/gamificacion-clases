@@ -1,7 +1,7 @@
 import React from 'react';
 import { Users, MessageCircleQuestion, VolumeX } from 'lucide-react';
 
-// Semáforo de la clase. Se usa en "Clase en vivo" y en "Control de flujo".
+// Semáforo de la clase. Se usa en "Clase en vivo".
 // Cada luz lleva color, icono y texto: el estado se entiende aunque el
 // proyector lave los colores o alguien no distinga rojo y verde.
 const TRAFFIC_STATES = [

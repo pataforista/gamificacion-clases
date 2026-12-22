@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { DiceRoller, NumberGenerator } from 'rpg-dice-roller';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { usePersistence } from '../hooks/usePersistence';
 import { useAudio } from './AudioContext';
 import { RNG } from '../utils/rng';
+import NumberInput from './NumberInput';
 import './Dice.css';
 
 // Configure the global dice roller engine
@@ -20,6 +21,7 @@ const PolyhedralDice = ({ value, type, isRolling, theme, isCrit, isFumble }) => 
                 path: "M 50,10 L 85,50 L 50,90 L 15,50 Z",
                 lines: "M 50,10 L 50,90 M 15,50 L 85,50 M 50,10 L 15,50 M 50,10 L 85,50 M 50,90 L 15,50 M 50,90 L 85,50"
             };
+            case '100':
             case '10': return {
                 path: "M 50,5 L 90,40 L 50,95 L 10,40 Z",
                 lines: "M 50,5 L 50,95 M 10,40 L 90,40 M 50,5 L 10,40 M 50,5 L 90,40 M 50,95 L 10,40 M 50,95 L 90,40"
@@ -77,6 +79,11 @@ const PolyhedralDice = ({ value, type, isRolling, theme, isCrit, isFumble }) => 
     );
 };
 
+// Más dados que estos no caben en la mesa: se muestra el total y se avisa.
+const MAX_VISIBLES = 20;
+// Caras del primer dado de una fórmula («3d8+2» → '8').
+const carasDe = (f) => (/d(\d+)/i.exec(f) || [])[1] || '6';
+
 const Dice = () => {
     const { playSFX } = useAudio();
     const { state, updateState } = usePersistence();
@@ -88,155 +95,112 @@ const Dice = () => {
     const [diceCount, setDiceCount] = useState(1);
     const [diceMod, setDiceMod] = useState(0);
     const [formula, setFormula] = useState("");
+    const [mesaType, setMesaType] = useState("6"); // forma de los dados que están en la mesa
+    const timerRef = useRef(null);
+    useEffect(() => () => clearTimeout(timerRef.current), []);
     const [rollMode, setRollMode] = useState("normal");
     const [theme, setTheme] = useState("classic");
 
     const roller = useMemo(() => new DiceRoller(), []);
 
-    const roll = () => {
+    const armarFormula = () => {
+        let f = `${diceCount}d${diceType}`;
+        if (rollMode !== 'normal') f += rollMode;
+        if (diceMod !== 0) f += diceMod > 0 ? `+${diceMod}` : diceMod;
+        return f;
+    };
+
+    const lanzar = (f) => {
+        if (isRolling) return;
         setIsRolling(true);
-        setResult("...");
-        setDetail("Lanzando dados...");
+        setResult("…");
+        setDetail("Lanzando…");
         setIndividualRolls([]);
+        setMesaType(carasDe(f));
         playSFX('click');
 
-        setTimeout(() => {
-            let f = `${diceCount}d${diceType}`;
-            if (rollMode !== 'normal') f += rollMode;
-            if (diceMod > 0) f += `+${diceMod}`;
-            else if (diceMod < 0) f += `${diceMod}`;
+        timerRef.current = setTimeout(() => {
+            setIsRolling(false);
+            let tirada;
             try {
-                const rollResult = roller.roll(f);
-                const total = rollResult.total;
-                
-                setResult(total);
-                
-                let rolls = [];
-                if (rollResult.rolls && rollResult.rolls[0] && rollResult.rolls[0].results) {
-                    rolls = rollResult.rolls[0].results
-                        .filter(r => typeof r.value === 'number')
-                        .map(r => r.value);
-                }
-
-                // CRIT / FUMBLE LOGIC: se mira el dado natural, no el total
-                // (con modificador, 15 + 5 no es un crítico).
-                const natural = rolls[0];
-                const isD20 = diceCount === 1 && diceType === "20";
-                if (isD20 && natural === 20) setDetail("🏆 ¡ESO, CUATE! ¡CRÍTICO NATURAL!");
-                else if (isD20 && natural === 1) setDetail("💀 ¡PERDISTE CUATE! ¡PIFIA TOTAL!");
-                else setDetail(isD20 ? `Resultado: ${total}` : `Total: ${total}`);
-
-                setIndividualRolls(rolls);
-                playSFX('boing');
-
-                // VIBRATION
-                if (navigator.vibrate) {
-                    if (isD20) {
-                        if (natural === 20) navigator.vibrate([100, 50, 100, 50, 100]);
-                        else if (natural === 1) navigator.vibrate(400);
-                        else navigator.vibrate(40);
-                    } else {
-                        navigator.vibrate(40);
-                    }
-                }
-
-                const newHistory = [
-                    {
-                        id: Date.now(),
-                        formula: f,
-                        total: total,
-                        time: new Date().toLocaleTimeString()
-                    },
-                    ...(state.rollHistory || [])
-                ].slice(0, 10);
-                updateState({ rollHistory: newHistory });
-
-                setIsRolling(false);
-            } catch (e) {
-                console.error("Roll error:", e);
-                setResult("Error");
-                setDetail("Parámetros inválidos");
-                setIsRolling(false);
+                tirada = roller.roll(f);
+            } catch {
+                setResult("—");
+                setDetail(`No se entiende «${f}». Prueba con algo como 2d6+3.`);
+                return;
             }
+            const { total } = tirada;
+            const rolls = (tirada.rolls?.[0]?.rolls || [])
+                .map(r => r.value)
+                .filter(v => typeof v === 'number');
+
+            // Crítico y pifia miran el dado natural, no el total (15 + 5 no es crítico).
+            const unD20 = /^1?d20(?!\d)/i.test(f.trim()) && rolls.length === 1;
+            const natural = unD20 ? rolls[0] : null;
+            setResult(total);
+            setDetail(natural === 20 ? '🏆 ¡Crítico natural!' : natural === 1 ? '💀 ¡Pifia!' : tirada.toString());
+            setIndividualRolls(rolls);
+            playSFX('boing');
+            if (navigator.vibrate) navigator.vibrate(natural === 20 ? [100, 50, 100, 50, 100] : natural === 1 ? 400 : 40);
+
+            updateState(prev => ({
+                rollHistory: [
+                    { id: Date.now(), formula: f, total, time: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) },
+                    ...(prev.rollHistory || []),
+                ].slice(0, 10),
+            }));
         }, 800);
     };
 
-    const rollFormula = () => {
-        if (!formula.trim() || isRolling) return;
-        setIsRolling(true);
-        setResult("...");
-        setIndividualRolls([]);
-        playSFX('click');
-
-        setTimeout(() => {
-            try {
-                const rollResult = roller.roll(formula);
-                const total = rollResult.total;
-                const output = rollResult.toString();
-
-                setResult(total);
-                setDetail(output);
-                playSFX('boing');
-
-                const newHistory = [
-                    {
-                        id: Date.now(),
-                        formula: formula,
-                        total: total,
-                        time: new Date().toLocaleTimeString()
-                    },
-                    ...(state.rollHistory || [])
-                ].slice(0, 10);
-                updateState({ rollHistory: newHistory });
-
-                if (rollResult.rolls && rollResult.rolls[0] && rollResult.rolls[0].results) {
-                    const rolls = rollResult.rolls[0].results
-                        .filter(r => typeof r.value === 'number')
-                        .map(r => r.value);
-                    setIndividualRolls(rolls);
-                }
-            } catch (e) {
-                console.error("Formula roll error:", e);
-                setResult("Error");
-                setDetail("Fórmula inválida");
-            }
-            setIsRolling(false);
-            if (navigator.vibrate) navigator.vibrate(20);
-        }, 1000);
-    };
+    const roll = () => lanzar(armarFormula());
+    const rollFormula = () => { if (formula.trim()) lanzar(formula.trim()); };
+    const visibles = individualRolls.slice(0, MAX_VISIBLES);
+    const esD20 = mesaType === "20" && individualRolls.length === 1;
 
     return (
         <div className="grid">
-            <div className={`card theme-${theme}`}>
+            <div className="card card-main">
                 <h2>Mesa de dados</h2>
-                <p className="muted compartido-6" >Lanza dados virtuales con física divertida para decidir puntos o eventos.</p>
+                <div className="dice-form">
+                    <label>Dado
+                        <select aria-label="Tipo de dado" value={diceType} onChange={e => setDiceType(e.target.value)}>
+                            {['4', '6', '8', '10', '12', '20', '100'].map(c => <option key={c} value={c}>d{c}</option>)}
+                        </select>
+                    </label>
+                    <label>Cantidad
+                        <NumberInput aria-label="Cantidad de dados" min={1} max={20} value={diceCount} onChange={setDiceCount} />
+                    </label>
+                    <label>Sumar o restar
+                        <NumberInput aria-label="Modificador" min={-999} max={999} value={diceMod} onChange={setDiceMod} />
+                    </label>
+                    <button className="btn primary" onClick={roll} disabled={isRolling}>Tirar</button>
+                </div>
+
                 <div className="dice-tray-container">
                     <div className="dice-tray dice-1" >
-                        <AnimatePresence mode="popLayout">
-                            {individualRolls.length > 0 ? (
-                                individualRolls.map((val, i) => (
+                            {visibles.length > 0 ? (
+                                visibles.map((val, i) => (
                                     <motion.div
                                         key={`${i}-${val}`}
                                         initial={{ scale: 0, opacity: 0, rotate: -180, x: RNG.int(-50, 50), y: RNG.int(-50, 50) }}
                                         animate={{ scale: 1, opacity: 1, rotate: RNG.int(-15, 15), x: 0, y: 0 }}
-                                        exit={{ scale: 0, opacity: 0 }}
                                         transition={{ type: "spring", stiffness: 300, damping: 20, delay: i * 0.1 }} className="dice-2" 
                                     >
                                         <PolyhedralDice
                                             value={val}
-                                            type={diceType}
+                                            type={mesaType}
                                             isRolling={isRolling}
                                             theme={theme}
-                                            isCrit={diceCount === 1 && diceType === "20" && val === 20}
-                                            isFumble={diceCount === 1 && diceType === "20" && val === 1}
+                                            isCrit={esD20 && val === 20}
+                                            isFumble={esD20 && val === 1}
                                         />
                                     </motion.div>
                                 ))
                             ) : isRolling ? (
-                                Array.from({ length: diceCount }).map((_, i) => (
+                                Array.from({ length: Math.min(diceCount, 6) }).map((_, i) => (
                                     <PolyhedralDice
                                         key={i}
-                                        type={diceType}
+                                        type={mesaType}
                                         isRolling={true}
                                         theme={theme}
                                     />
@@ -250,100 +214,73 @@ const Dice = () => {
                                     Tira los dados para ver el resultado
                                 </motion.div>
                             )}
-                        </AnimatePresence>
                     </div>
                 </div>
 
-                <div className="divider"></div>
+                {individualRolls.length > MAX_VISIBLES && (
+                    <p className="muted">Se muestran {MAX_VISIBLES} de {individualRolls.length} dados.</p>
+                )}
 
-                <div className="row">
-                    <div>
-                        <label>Tipo</label><br />
-                        <select aria-label="Tipo de dado" value={diceType} onChange={e => setDiceType(e.target.value)}>
-                            <option value="4">d4</option>
-                            <option value="6">d6</option>
-                            <option value="8">d8</option>
-                            <option value="10">d10</option>
-                            <option value="12">d12</option>
-                            <option value="20">d20</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label>Cantidad</label><br />
-                        <input type="number" aria-label="Cantidad de dados" min="1" max="20" value={diceCount} onChange={e => setDiceCount(Math.min(20, Math.max(1, parseInt(e.target.value) || 1)))} />
-                    </div>
-                    <div>
-                        <label>Mod (+/-)</label><br />
-                        <input type="number" aria-label="Modificador" value={diceMod} onChange={e => setDiceMod(parseInt(e.target.value) || 0)} />
-                    </div>
-                    <div>
-                        <label>Modo especial</label><br />
-                        <select aria-label="Modo especial" value={rollMode} onChange={e => {
-                            const mode = e.target.value;
-                            setRollMode(mode);
-                            // Advantage/disadvantage need at least 2 dice to mean
-                            // anything (keep highest/lowest of one die is a no-op).
-                            if ((mode === 'kh1' || mode === 'kl1') && diceCount < 2) setDiceCount(2);
-                        }}>
-                            <option value="normal">Normal</option>
-                            <option value="kh1">Ventaja (Mejor)</option>
-                            <option value="kl1">Desventaja (Peor)</option>
-                        </select>
-                    </div>
-                    <div className="compartido-11" >
-                        <label>Estilo del dado</label><br />
-                        <select aria-label="Estilo del dado" value={theme} onChange={e => setTheme(e.target.value)}>
-                            <option value="medical">Médico</option>
-                            <option value="neon">Neón</option>
-                            <option value="classic">Clásico</option>
-                        </select>
-                    </div>
+                <div className="dice-total" aria-live="polite">
+                    <motion.div key={result} initial={{ scale: 0.6 }} animate={{ scale: 1 }} className="out dice-4">
+                        {result ?? '—'}
+                    </motion.div>
+                    <div className="smallout">{detail || 'Elige el dado y pulsa «Tirar»'}</div>
                 </div>
 
-                <div className="row dice-3" >
-                    <input
-                        type="text"
-                        aria-label="Fórmula de dados"
-                        placeholder="Fórmula (ej: 2d20kh1 + 5)"
-                        value={formula}
-                        onChange={e => setFormula(e.target.value)}
-                        onKeyDown={e => { if (e.key === 'Enter') rollFormula(); }} className="compartido-11" 
-                    />
-                    <button className="btn good" onClick={rollFormula} disabled={isRolling}>Fórmula</button>
-                </div>
-
-                <div className="row dice-3" >
-                    <button className="btn primary good" onClick={roll} disabled={isRolling}>Tirar</button>
-                    <button className="btn" onClick={() => { setDiceType("10"); setDiceCount(2); setDiceMod(0); setRollMode("normal"); }}>Dificultad (2d10)</button>
-                    <button className="btn" onClick={() => { updateState({ rollHistory: [] }); setResult(null); setIndividualRolls([]); }}>Limpiar todo</button>
-                </div>
+                <details className="more-options">
+                    <summary>Más opciones: ventaja, estilo y fórmulas</summary>
+                    <div className="dice-form">
+                        <label>Modo especial
+                            <select aria-label="Modo especial" value={rollMode} onChange={e => {
+                                const mode = e.target.value;
+                                setRollMode(mode);
+                                // Con un solo dado, «el mejor» no significa nada.
+                                if (mode !== 'normal' && diceCount < 2) setDiceCount(2);
+                            }}>
+                                <option value="normal">Normal</option>
+                                <option value="kh1">Ventaja (cuenta el mejor)</option>
+                                <option value="kl1">Desventaja (cuenta el peor)</option>
+                            </select>
+                        </label>
+                        <label>Estilo del dado
+                            <select aria-label="Estilo del dado" value={theme} onChange={e => setTheme(e.target.value)}>
+                                <option value="classic">Clásico</option>
+                                <option value="medical">Médico</option>
+                                <option value="neon">Neón</option>
+                            </select>
+                        </label>
+                    </div>
+                    <form className="row dice-3" onSubmit={e => { e.preventDefault(); rollFormula(); }}>
+                        <input
+                            type="text"
+                            aria-label="Fórmula de dados"
+                            placeholder="Fórmula (ej: 2d20kh1 + 5)"
+                            value={formula}
+                            onChange={e => setFormula(e.target.value)}
+                            className="compartido-11"
+                        />
+                        <button type="submit" className="btn" disabled={isRolling || !formula.trim()}>Tirar fórmula</button>
+                    </form>
+                </details>
             </div>
 
-            <div className="card compartido-3" >
-                <h2>Récords y registro</h2>
-                <p className="muted compartido-6" >Sigue el historial de tus lanzamientos y fórmulas recientes.</p>
-                <motion.div 
-                    key={result}
-                    initial={{ scale: 0.5, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    className="out dice-4" 
-                    
-                >
-                    {result ?? "—"}
-                </motion.div>
-                <div className="smallout compartido-12" >{detail || "Esperando tirada..."}</div>
-
+            <div className="card card-quiet compartido-3">
+                <div className="card-head">
+                    <h2>Últimas tiradas</h2>
+                    {state.rollHistory.length > 0 && (
+                        <button className="btn btn-sm" onClick={() => updateState({ rollHistory: [] })}>Vaciar</button>
+                    )}
+                </div>
                 <div className="history-list">
-                    {(state.rollHistory || []).map((h) => (
-                        <div key={h.id} className="history-item dice-5" >
+                    {state.rollHistory.map((h) => (
+                        <div key={h.id} className="history-item dice-5">
                             <span className="mono">{h.formula}</span>
-                            <span className="dice-6" >{h.total}</span>
+                            <span className="dice-6">{h.total}</span>
                             <span className="muted">{h.time}</span>
                         </div>
                     ))}
-                    {(!state.rollHistory || state.rollHistory.length === 0) && (
-                        <div className="muted">No hay tiradas recientes.</div>
-                    )}
+                    {state.rollHistory.length === 0 && <div className="muted">Aquí quedan las últimas 10 tiradas.</div>}
                 </div>
             </div>
         </div>

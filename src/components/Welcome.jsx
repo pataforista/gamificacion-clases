@@ -35,7 +35,7 @@ const Welcome = ({ onClose }) => {
           <span className="welcome-num" aria-hidden>1</span>
           <div>
             <strong><ListChecks size={18} aria-hidden /> Escribe la lista de tu grupo</strong>
-            <p>En <em>Sorteo</em>, un nombre por línea. El sorteo, los equipos, la ruleta y el examen la usan.</p>
+            <p>En <em>Mi grupo</em>, un nombre por línea. El sorteo, los equipos, la ruleta y el examen la usan.</p>
           </div>
         </div>
 
@@ -59,12 +59,12 @@ const Welcome = ({ onClose }) => {
           <span className="welcome-num" aria-hidden>3</span>
           <div>
             <strong><Save size={18} aria-hidden /> Todo se guarda solo</strong>
-            <p>En este navegador. Para llevarlo a otro equipo, usa <em>Progreso RPG → Exportar respaldo</em>.</p>
+            <p>En este navegador. Para llevarlo a otro equipo, usa <em>Respaldo</em>.</p>
           </div>
         </div>
 
         <div className="welcome-actions">
-          <button ref={primaryRef} type="button" className="btn primary" onClick={() => onClose('picker')}>
+          <button ref={primaryRef} type="button" className="btn primary" onClick={() => onClose('grupo')}>
             Escribir mi lista
           </button>
           <button type="button" className="btn" onClick={() => onClose()}>

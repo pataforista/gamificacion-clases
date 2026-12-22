@@ -1,289 +1,98 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, Trash2, Shuffle as ShuffleIcon, Save } from 'lucide-react';
-import { RNG, cleanLines } from '../utils/rng';
-import { sumarParticipacion, participacionCSV } from '../utils/participacion';
-import { UserX, Download } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Shuffle as ShuffleIcon, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
+import { RNG, RONDA_TURNOS } from '../utils/rng';
+import { anotar } from '../utils/participacion';
 import { useNotifications } from './NotificationContext';
+import { useAudio } from './AudioContext';
 import { usePersistence } from '../hooks/usePersistence';
+import { useFullscreen } from '../hooks/useFullscreen';
 import Shuffle from './Shuffle';
-import AnimatedList from './AnimatedList';
 
-const newRosterId = () => (crypto.randomUUID && crypto.randomUUID()) || `roster-${Date.now()}`;
-
-const Picker = ({ onItemsChange, items = [] }) => {
-    const { alert, confirm, notify } = useNotifications();
-    const { state, updateState } = usePersistence();
-    const savedRosters = state.savedRosters || [];
-    const [rosterName, setRosterName] = useState('');
-    const [inputText, setInputText] = useState(items.join('\n'));
-    const [result, setResult] = useState(null);
+const Picker = ({ pickerItems = [] }) => {
+    const { alert } = useNotifications();
+    const { playSFX } = useAudio();
+    const { updateState } = usePersistence();
+    const fsRef = useRef(null);
+    const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(fsRef);
+    const [result, setResult] = useState(null); // { nombre, vez }
     const [history, setHistory] = useState([]);
-    const lastSyncRef = useRef(items.join('\n'));
+    const [, refrescar] = useState(0);
 
-    // Keep textarea in sync with shared roster when it changes elsewhere (p. ej.
-    // al restaurar un respaldo). Se compara contra el texto LIMPIO: así un salto
-    // de línea recién escrito (que aún no es un nombre) no se borra al teclear.
-    useEffect(() => {
-        const joined = items.join('\n');
-        if (joined !== lastSyncRef.current && joined !== cleanLines(inputText).join('\n')) {
-            setInputText(joined);
-        }
-        lastSyncRef.current = joined;
-    }, [items, inputText]);
-
-    const handleTextChange = (e) => {
-        const text = e.target.value;
-        setInputText(text);
-        lastSyncRef.current = cleanLines(text).join('\n');
-        if (onItemsChange) onItemsChange(cleanLines(text));
-    };
-
-    const saveRoster = async () => {
-        const rosterItems = cleanLines(inputText);
-        if (rosterItems.length === 0) {
-            return await alert('Lista vacía', 'Escribe algunos nombres antes de guardar la lista.');
-        }
-        const name = rosterName.trim() || `Lista ${savedRosters.length + 1}`;
-        const existing = savedRosters.find(r => r.name.toLowerCase() === name.toLowerCase());
-        let next;
-        if (existing) {
-            const ok = await confirm('Actualizar lista', `Ya existe una lista llamada "${name}". ¿Reemplazar sus nombres por los actuales?`);
-            if (!ok) return;
-            next = savedRosters.map(r => (r.id === existing.id ? { ...r, items: rosterItems } : r));
-        } else {
-            next = [...savedRosters, { id: newRosterId(), name, items: rosterItems }];
-        }
-        updateState({ savedRosters: next });
-        setRosterName('');
-        notify(`Lista "${name}" guardada`, 'achievement', '📚');
-    };
-
-    const loadRoster = (r) => {
-        const joined = r.items.join('\n');
-        setInputText(joined);
-        lastSyncRef.current = joined;
-        if (onItemsChange) onItemsChange(r.items);
-        setResult(null);
-        notify(`Lista "${r.name}" activada`, 'achievement', '✅');
-    };
-
-    const deleteRoster = async (r) => {
-        const ok = await confirm('Borrar lista', `¿Borrar la lista "${r.name}"? Esta acción no se puede deshacer.`);
-        if (!ok) return;
-        updateState({ savedRosters: savedRosters.filter(x => x.id !== r.id) });
-    };
-
-    const ausentes = state.ausentes || [];
-    const toggleAusente = (nombre) => updateState(prev => {
-        const lista = prev.ausentes || [];
-        return { ausentes: lista.includes(nombre) ? lista.filter(x => x !== nombre) : [...lista, nombre] };
-    });
-
-    // Registro de participación: une la lista actual con los nombres que ya tienen historial.
-    const part = state.participacion || {};
-    const nombresPart = Array.from(new Set([...items, ...Object.keys(part)]));
-    const filasPart = nombresPart.map(nombre => ({
-        nombre,
-        salidas: part[nombre]?.salidas || 0,
-        aciertos: part[nombre]?.aciertos || 0,
-        fallos: part[nombre]?.fallos || 0,
-    }));
-
-    const exportarParticipacion = () => {
-        const blob = new Blob([participacionCSV(part, nombresPart)], { type: 'text/csv;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'participacion.csv';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-    };
-
-    const borrarParticipacion = async () => {
-        const ok = await confirm('Borrar participación', '¿Borrar el registro de salidas, aciertos y fallos de todos los alumnos? No se puede deshacer.');
-        if (ok) updateState({ participacion: {} });
-    };
+    const faltan = RNG.pendientes(pickerItems, RONDA_TURNOS);
+    const total = pickerItems.length;
 
     const pickOne = async () => {
-        const todos = cleanLines(inputText);
-        const cleaned = todos.filter(n => !ausentes.includes(n));
-        if (todos.length === 0) {
-            return await alert("Faltan datos", "Escribe algunos nombres o términos primero para poder sortear.");
+        if (total === 0) {
+            await alert('Nadie disponible', 'Escribe la lista en Mi grupo, o revisa que no estén todos marcados como ausentes.');
+            return;
         }
-        if (cleaned.length === 0) {
-            return await alert("Nadie disponible", "Todos los nombres están marcados como ausentes hoy. Quita alguna marca para sortear.");
-        }
-        const key = RNG.keyFromItems("picker", cleaned);
-        const chosen = RNG.pick(cleaned, key);
-        setResult(chosen);
-        setHistory((prev) => [chosen, ...prev].slice(0, 10));
-        updateState(prev => ({ participacion: sumarParticipacion(prev.participacion, chosen, 'salidas') }));
+        const nombre = RNG.pickFair(pickerItems, RONDA_TURNOS);
+        playSFX('boing');
+        setResult(prev => ({ nombre, vez: (prev?.vez || 0) + 1 }));
+        setHistory(prev => [nombre, ...prev].slice(0, 20));
+        updateState(anotar(nombre, 'salidas'));
+    };
+
+    const nuevaRonda = () => {
+        RNG.resetRonda(RONDA_TURNOS);
+        setResult(null);
+        refrescar(n => n + 1);
     };
 
     return (
-        <div className="grid">
-            <div className="card card-main">
-                <h2>Sorteo de participación</h2>
-                <p className="muted compartido-6" >Ingresa los nombres de los alumnos o equipos para rifar turnos de forma justa.</p>
-                
-                <div className="row compartido-6" >
-                    <button className="btn" onClick={() => {
-                        const demoNames = ['Ana García', 'Luis Pérez', 'María Rodríguez', 'Juan C.', 'Elena S.', 'Dr. House'];
-                        setInputText(demoNames.join('\n'));
-                        lastSyncRef.current = demoNames.join('\n');
-                        if (onItemsChange) onItemsChange(demoNames);
-                    }}>
-                        <Sparkles size={16} aria-hidden /> Cargar ejemplo
-                    </button>
-                    <button className="btn danger" onClick={async () => {
-                        const ok = await confirm("Limpiar lista", "¿Borrar todos los nombres? Esta acción no se puede deshacer.");
-                        if (!ok) return;
-                        setInputText('');
-                        lastSyncRef.current = '';
-                        if (onItemsChange) onItemsChange([]);
-                        setResult(null);
-                    }}>
-                        <Trash2 size={16} aria-hidden /> Limpiar todo
+        <div className="grid picker-grid">
+            <div ref={fsRef} className="card card-main fs-card">
+                <div className="card-head">
+                    <h2>¿A quién le toca?</h2>
+                    <button className="btn btn-sm" onClick={toggleFullscreen}>
+                        {isFullscreen ? <><Minimize2 size={16} aria-hidden /> Salir</> : <><Maximize2 size={16} aria-hidden /> Proyector</>}
                     </button>
                 </div>
 
-                <label>Opciones (una por línea)</label>
-                <textarea
-                    aria-label="Lista de alumnos o equipos"
-                    value={inputText}
-                    onChange={handleTextChange}
-                    rows={6} className="picker-1" 
-                />
-
-                <div className="absent-box">
-                    <div className="absent-head">
-                        <strong><UserX size={16} aria-hidden /> Hoy no vinieron</strong>
-                        {ausentes.length > 0 && (
-                            <button type="button" className="btn btn-sm" onClick={() => updateState({ ausentes: [] })}>Ya llegaron todos</button>
-                        )}
-                    </div>
-                    {items.length === 0 ? (
-                        <p className="muted">Escribe la lista para marcar a quien no vino. Esos alumnos no saldrán en el sorteo ni en las demás herramientas.</p>
-                    ) : (
-                        <div className="absent-chips">
-                            {items.map(n => {
-                                const ausente = ausentes.includes(n);
-                                return (
-                                    <button
-                                        key={n}
-                                        type="button"
-                                        className={`absent-chip${ausente ? ' on' : ''}`}
-                                        aria-pressed={ausente}
-                                        onClick={() => toggleAusente(n)}
-                                    >
-                                        {ausente ? '✕ ' : ''}{n}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    )}
-                </div>
-
-                <div className="divider"></div>
-
-                <div className="row">
-                    <button className="btn primary" onClick={pickOne}><ShuffleIcon size={16} aria-hidden /> Elegir alumno</button>
-                    <button className="btn" onClick={() => setHistory([])} disabled={history.length === 0}>Limpiar historial</button>
-                </div>
-
-                <div className="out picker-2" >
+                <div className="out picker-2" aria-live="polite">
                     {result ? (
                         <Shuffle
-                            text={result}
-                            key={result}
+                            text={result.nombre}
+                            key={result.vez}
                             shuffleTimes={5}
                             duration={0.5}
                             className="win-text picker-3"
-                            
                         />
-                    ) : "—"}
+                    ) : <span className="empty-hint">Pulsa «Elegir alumno»</span>}
                 </div>
-            </div>
 
-            <div className="card card-quiet">
-                <h2>Mis listas de clase</h2>
-                <p className="muted compartido-6" >Guarda varias listas (grupos) y cámbialas con un clic. Se guardan en este dispositivo.</p>
-                <div className="row picker-4" >
-                    <input
-                        type="text"
-                        aria-label="Nombre de la lista"
-                        value={rosterName}
-                        onChange={e => setRosterName(e.target.value)}
-                        placeholder="Nombre de la lista (ej. 2° A)" className="compartido-11" 
-                    />
-                    <button className="btn" onClick={saveRoster}><Save size={16} aria-hidden /> Guardar actual</button>
-                </div>
-                <div className="divider"></div>
-                {savedRosters.length === 0 ? (
-                    <div className="smallout">Aún no has guardado listas. Escribe nombres arriba y pulsa "Guardar actual".</div>
-                ) : (
-                    <div className="compartido-19" >
-                        {savedRosters.map(r => (
-                            <div key={r.id} className="picker-5" >
-                                <div className="picker-6" >
-                                    <div className="compartido-16" >{r.name}</div>
-                                    <div className="muted compartido-17" >{r.items.length} alumno(s)</div>
-                                </div>
-                                <button className="btn btn-sm good" onClick={() => loadRoster(r)}>Cargar</button>
-                                <button className="btn btn-sm danger" onClick={() => deleteRoster(r)} title="Borrar lista" aria-label={`Borrar ${r.name}`}><Trash2 size={16} aria-hidden /></button>
-                            </div>
-                        ))}
+                <button className="btn primary liveclass-4" onClick={pickOne}>
+                    <ShuffleIcon size={18} aria-hidden /> Elegir alumno
+                </button>
+
+                {total > 0 && (
+                    <div className="round-line">
+                        <span>
+                            {faltan.length === 0
+                                ? 'Ya pasaron todos. El siguiente sorteo abre otra ronda.'
+                                : `Faltan ${faltan.length} de ${total} por pasar en esta ronda.`}
+                        </span>
+                        <button className="btn btn-sm" onClick={nuevaRonda} disabled={faltan.length === total}>
+                            <RotateCcw size={14} aria-hidden /> Empezar ronda nueva
+                        </button>
                     </div>
                 )}
             </div>
 
-            <div className="card picker-7" >
-                <h2>Historial reciente</h2>
-                <div className="picker-8" >
+            <div className="card card-quiet picker-7">
+                <div className="card-head">
+                    <h2>Quién ya pasó</h2>
+                    {history.length > 0 && <button className="btn btn-sm" onClick={() => setHistory([])}>Vaciar</button>}
+                </div>
+                <div className="picker-8">
                     {history.length > 0 ? (
-                        <AnimatedList
-                            items={history}
-                            displayScrollbar={false}
-                            itemClassName="orderitem"
-                        />
+                        <ol className="history-ol">
+                            {history.map((n, i) => <li key={history.length - i}>{n}</li>)}
+                        </ol>
                     ) : (
-                        <div className="smallout">Sin sorteos recientes.</div>
+                        <p className="muted">Aquí aparecen los últimos elegidos. El conteo por alumno está en Mi grupo → Participación.</p>
                     )}
                 </div>
-            </div>
-
-            <div className="card card-quiet picker-9" >
-                <div className="row compartido-4" >
-                    <h2 className="compartido-5" >Participación</h2>
-                    <div className="row">
-                        <button className="btn" onClick={exportarParticipacion} disabled={filasPart.length === 0}><Download size={16} aria-hidden /> Descargar CSV</button>
-                        <button className="btn danger" onClick={borrarParticipacion} disabled={filasPart.length === 0}>Borrar registro</button>
-                    </div>
-                </div>
-                <p className="muted picker-10" >
-                    Cuántas veces salió cada alumno en el sorteo y en la trivia, y cuántos aciertos y fallos tuvo.
-                </p>
-                {filasPart.length === 0 ? (
-                    <div className="smallout">Aún no hay sorteos registrados.</div>
-                ) : (
-                    <div className="table-wrap">
-                        <table className="part-table">
-                            <thead>
-                                <tr><th>Alumno</th><th>Salidas</th><th>Aciertos</th><th>Fallos</th></tr>
-                            </thead>
-                            <tbody>
-                                {filasPart.map(f => (
-                                    <tr key={f.nombre}>
-                                        <td>{f.nombre}{ausentes.includes(f.nombre) && <span className="pill absent-pill">ausente hoy</span>}</td>
-                                        <td>{f.salidas}</td>
-                                        <td>{f.aciertos}</td>
-                                        <td>{f.fallos}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
             </div>
         </div>
     );

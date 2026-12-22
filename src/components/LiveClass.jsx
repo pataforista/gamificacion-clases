@@ -2,86 +2,43 @@ import React, { useState, useEffect, useRef } from 'react';
 import { usePersistence } from '../hooks/usePersistence';
 import { useNotifications } from './NotificationContext';
 import { useAudio } from './AudioContext';
-import { RNG } from '../utils/rng';
-import { sumarParticipacion } from '../utils/participacion';
+import { RNG, RONDA_TURNOS } from '../utils/rng';
+import { anotar } from '../utils/participacion';
 import { motion, AnimatePresence } from 'motion/react';
-import { Timer, Shuffle } from 'lucide-react';
+import { Timer, Shuffle, Crown, Music } from 'lucide-react';
 import TrafficLight from './TrafficLight';
+import NumberInput from './NumberInput';
 
-// Lightweight "NdM" dice roller for the quick dice in this view. Avoids pulling
-// the heavy rpg-dice-roller (and mathjs) into the initial bundle — the full
-// notation engine lives in the dedicated, lazy-loaded "Dado" tab.
-const rollFormula = (formula) => {
-    const match = /^(\d+)d(\d+)$/i.exec(String(formula).trim());
-    if (!match) throw new Error(`Fórmula no soportada: ${formula}`);
-    const count = parseInt(match[1], 10);
-    const sides = parseInt(match[2], 10);
-    let total = 0;
-    for (let i = 0; i < count; i++) total += RNG.int(1, sides);
-    return total;
-};
-
-// Lista que trae la app antes de que el docente escriba la suya.
-const DEMO_LIST = ['Opción A', 'Opción B', 'Opción C', 'Opción D'];
+// Dados de esta vista: evita cargar rpg-dice-roller (y mathjs) al abrir la app;
+// las fórmulas completas viven en la pestaña «Dados».
+const DADOS = [
+    { label: 'd6', n: 1, caras: 6 },
+    { label: 'd20', n: 1, caras: 20 },
+    { label: '2d10', n: 2, caras: 10 },
+    { label: 'd100', n: 1, caras: 100 },
+];
+const TIEMPOS = [
+    { label: '15 s', seg: 15 },
+    { label: '30 s', seg: 30 },
+    { label: '1 min', seg: 60 },
+    { label: '2 min', seg: 120 },
+];
 
 const LiveClass = ({ pickerItems = [] }) => {
     const { state, updateState } = usePersistence();
     const { alert, notify } = useNotifications();
     const audio = useAudio();
 
-    const [lastWinner, setLastWinner] = useState(null);
-    const [quickResult, setQuickResult] = useState(null);
-    const [localTimer, setLocalTimer] = useState(0);
-    const wasActiveRef = useRef(false);
-    const audioRef = useRef(audio);
-    useEffect(() => { audioRef.current = audio; });
+    const [turno, setTurno] = useState(null);
+    const [sorteando, setSorteando] = useState(false);
+    const [dado, setDado] = useState(null);
+    const [minutos, setMinutos] = useState(5);
+    const sorteoRef = useRef(null);
+    useEffect(() => () => clearTimeout(sorteoRef.current), []);
 
-    // Mirror the global red-code timer for display only
-    useEffect(() => {
-        if (!state.isRedCodeActive || !state.redCodeEndTime) {
-            if (wasActiveRef.current) {
-                audio.stop();
-                wasActiveRef.current = false;
-            }
-            setLocalTimer(0);
-            return;
-        }
-        wasActiveRef.current = true;
-        const tick = () => {
-            const diff = Math.max(0, Math.ceil((state.redCodeEndTime - Date.now()) / 1000));
-            setLocalTimer(diff);
-        };
-        tick();
-        const interval = setInterval(tick, 250);
-        return () => clearInterval(interval);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [state.isRedCodeActive, state.redCodeEndTime]);
-
-    // Detener la música si se sale de esta pestaña mientras seguía sonando el
-    // temporizador (evita que la pista quede reproduciéndose tras desmontar).
-    // (vía ref: `audio` cambia de identidad al sonar la pista y con él como
-    // dependencia esta limpieza cortaba la música recién iniciada).
-    useEffect(() => () => {
-        if (wasActiveRef.current) {
-            audioRef.current.stop();
-            wasActiveRef.current = false;
-        }
-    }, []);
-
-    const startRedCode = (seconds = 30) => {
-        const endTime = Date.now() + (seconds * 1000);
-        updateState({
-            traffic: 'red',
-            isRedCodeActive: true,
-            redCodeEndTime: endTime,
-        });
-        audio.play('thinking');
+    const pedirSilencio = (seg) => {
+        updateState({ traffic: 'red', isRedCodeActive: true, redCodeEndTime: Date.now() + seg * 1000 });
         if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
-    };
-
-    const stopRedCode = () => {
-        updateState({ isRedCodeActive: false, redCodeEndTime: null });
-        audio.stop();
     };
 
     const setTraffic = (color) => {
@@ -90,121 +47,114 @@ const LiveClass = ({ pickerItems = [] }) => {
         audio.playSFX('click');
     };
 
-    const quickPick = () => {
-        if (lastWinner === "...") return; // already rolling
-        if (pickerItems.length === 0) {
-            return alert("Sin alumnos", "Ingresa nombres en la pestaña Sorteo.");
-        }
+    const sinNombres = () => alert('Sin alumnos', 'Escribe la lista en Mi grupo, o revisa que no estén todos marcados como ausentes.');
+
+    const sortear = () => {
+        if (sorteando) return;
+        if (pickerItems.length === 0) { sinNombres(); return; }
         audio.playSFX('drumroll');
-        setLastWinner("...");
-        setTimeout(() => {
-            const key = RNG.keyFromItems("live_pick", pickerItems);
-            const chosen = RNG.pick(pickerItems, key);
-            setLastWinner(chosen);
-            updateState(prev => ({ participacion: sumarParticipacion(prev.participacion, chosen, 'salidas') }));
+        setSorteando(true);
+        sorteoRef.current = setTimeout(() => {
+            const elegido = RNG.pickFair(pickerItems, RONDA_TURNOS);
+            setTurno(elegido);
+            setSorteando(false);
+            updateState(anotar(elegido, 'salidas'));
             audio.playSFX('boing');
             if (navigator.vibrate) navigator.vibrate(100);
-            notify(`¡Turno de ${chosen}!`, 'achievement', '🎲');
-        }, 1500);
+        }, 1200);
     };
 
-    const quickRoll = (formula) => {
-        try {
-            const total = rollFormula(formula);
-            setQuickResult({ formula, total });
-            audio.playSFX('boing');
-            if (navigator.vibrate) navigator.vibrate(40);
-        } catch (e) {
-            console.error(e);
-        }
+    const elegirLider = () => {
+        if (pickerItems.length === 0) { sinNombres(); return; }
+        const elegido = RNG.pickFair(pickerItems, 'lider');
+        updateState({ currentLeader: elegido });
+        notify(`${elegido} coordina hoy`, 'achievement', '👑');
     };
 
-    const ownList = state.pickerItems || [];
-    const needsList = ownList.length === 0 || (ownList.length === DEMO_LIST.length && ownList.every((n, i) => n === DEMO_LIST[i]));
+    const tirar = ({ label, n, caras }) => {
+        let total = 0;
+        for (let i = 0; i < n; i++) total += RNG.int(1, caras);
+        setDado(prev => ({ label, total, vez: (prev?.vez || 0) + 1 }));
+        audio.playSFX('boing');
+        if (navigator.vibrate) navigator.vibrate(40);
+    };
 
     return (
-        <>
-        {needsList && (
-            <div className="first-step" role="note">
-                <div>
-                    <strong>Primer paso: escribe la lista de tu grupo.</strong>
-                    <span> Así el sorteo, los equipos y el examen usan nombres reales en vez de los de ejemplo.</span>
-                </div>
-                <button
-                    type="button"
-                    className="btn primary"
-                    onClick={() => window.dispatchEvent(new CustomEvent('abrir-pestana', { detail: 'picker' }))}
-                >
-                    Ir a Sorteo
-                </button>
-            </div>
-        )}
         <div className="grid live-grid">
-            {/* SEMÁFORO Y CONTROL PRINCIPAL */}
+            {/* SEMÁFORO Y SILENCIO */}
             <div className="card card-main live-main">
-                <h2>Semáforo y tiempo</h2>
+                <h2>Semáforo</h2>
                 <TrafficLight value={state.traffic || 'green'} onChange={setTraffic} />
 
                 <div className="divider"></div>
 
-                {!state.isRedCodeActive ? (
-                    <div className="quick-timer">
-                        <span className="quick-timer-label"><Timer size={18} aria-hidden /> Código rojo</span>
-                        <div className="quick-timer-options">
-                            <button className="btn" onClick={() => startRedCode(15)}>15 s</button>
-                            <button className="btn" onClick={() => startRedCode(30)}>30 s</button>
-                            <button className="btn" onClick={() => startRedCode(60)}>1 min</button>
-                            <button className="btn" onClick={() => startRedCode(120)}>2 min</button>
-                        </div>
+                <div className="quick-timer">
+                    <span className="quick-timer-label"><Timer size={18} aria-hidden /> Pedir silencio</span>
+                    <div className="quick-timer-options">
+                        {TIEMPOS.map(t => (
+                            <button key={t.seg} className="btn" onClick={() => pedirSilencio(t.seg)}>{t.label}</button>
+                        ))}
                     </div>
-                ) : (
-                    <div className="liveclass-1" >
-                        <div className="out liveclass-2" >{localTimer}s</div>
-                        <button className="btn danger" onClick={stopRedCode}>Detener código rojo</button>
-                    </div>
-                )}
+                </div>
+                <div className="quick-timer quick-timer-extra">
+                    <form className="inline-field" onSubmit={(e) => { e.preventDefault(); pedirSilencio(minutos * 60); }}>
+                        <NumberInput aria-label="Minutos de silencio" value={minutos} onChange={setMinutos} min={1} max={60} />
+                        <span>min</span>
+                        <button type="submit" className="btn btn-sm">Iniciar</button>
+                    </form>
+                    <button
+                        type="button"
+                        className={`btn btn-sm${state.sonidoSilencio ? ' selected' : ''}`}
+                        aria-pressed={state.sonidoSilencio}
+                        onClick={() => updateState(prev => ({ sonidoSilencio: !prev.sonidoSilencio }))}
+                    >
+                        <Music size={16} aria-hidden /> Música: {state.sonidoSilencio ? 'sí' : 'no'}
+                    </button>
+                </div>
             </div>
 
-            {/* SORTEO RÁPIDO */}
+            {/* TURNO */}
             <div className="card">
                 <h2>Siguiente turno</h2>
-                <div className="out liveclass-3" >
+                <div className="out liveclass-3" aria-live="polite">
                     <AnimatePresence mode="wait">
                         <motion.div
-                            key={lastWinner}
+                            key={sorteando ? '...' : turno}
                             initial={{ scale: 0.8, opacity: 0 }}
                             animate={{ scale: 1, opacity: 1 }}
-                            className={lastWinner && lastWinner !== "..." ? "win-text" : ""}
+                            className={turno && !sorteando ? 'win-text' : ''}
                         >
-                            {lastWinner || <span className="empty-hint">Nadie todavía</span>}
+                            {sorteando ? '…' : turno || <span className="empty-hint">Nadie todavía</span>}
                         </motion.div>
                     </AnimatePresence>
                 </div>
-                <button className="btn primary liveclass-4"  onClick={quickPick}>
+                <button className="btn primary liveclass-4" onClick={sortear} disabled={sorteando}>
                     <Shuffle size={18} aria-hidden /> Sortear ahora
                 </button>
+                <div className="leader-line">
+                    <span><Crown size={16} aria-hidden /> Líder del día: <strong>{state.currentLeader || 'sin asignar'}</strong></span>
+                    <button className="btn btn-sm" onClick={elegirLider}>{state.currentLeader ? 'Cambiar' : 'Asignar líder'}</button>
+                </div>
             </div>
 
-            {/* DADOS RÁPIDOS */}
+            {/* DADOS */}
             <div className="card">
                 <h2>Dados rápidos</h2>
-                <div className="out liveclass-5" >
-                    {quickResult ? (
-                        <>
-                            <div className="liveclass-6" >{quickResult.formula}</div>
-                            <div>{quickResult.total}</div>
-                        </>
+                <div className="out liveclass-5" aria-live="polite">
+                    {dado ? (
+                        <motion.div key={dado.vez} initial={{ scale: 0.7 }} animate={{ scale: 1 }}>
+                            <div className="liveclass-6">{dado.label}</div>
+                            <div>{dado.total}</div>
+                        </motion.div>
                     ) : <span className="empty-hint">Elige un dado</span>}
                 </div>
                 <div className="quick-dice-grid">
-                    <button className="btn-quick-dice btn" onClick={() => quickRoll('1d20')}>d20</button>
-                    <button className="btn-quick-dice btn" onClick={() => quickRoll('2d10')}>2d10</button>
-                    <button className="btn-quick-dice btn" onClick={() => quickRoll('1d6')}>1d6</button>
-                    <button className="btn-quick-dice btn" onClick={() => quickRoll('1d100')}>d100</button>
+                    {DADOS.map(d => (
+                        <button key={d.label} className="btn-quick-dice btn" onClick={() => tirar(d)}>{d.label}</button>
+                    ))}
                 </div>
             </div>
         </div>
-        </>
     );
 };
 
