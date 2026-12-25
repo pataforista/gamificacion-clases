@@ -68,7 +68,7 @@ test('en celular, «Más» abre todas las herramientas y nombra la que está abi
   await expect(page.locator('.sidebar nav')).toBeHidden();
   await nav.getByRole('button', { name: 'Más' }).click();
   const hoja = page.getByRole('dialog', { name: 'Todas las herramientas' });
-  await expect(hoja.locator('.more-item')).toHaveCount(14);
+  await expect(hoja.locator('.more-grid .more-item')).toHaveCount(14);
   await hoja.getByRole('button', { name: 'Bingo' }).click();
   await expect(hoja).toHaveCount(0);
   await expect(page.locator('h1.title')).toHaveText('Bingo');

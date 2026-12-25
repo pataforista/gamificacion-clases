@@ -712,82 +712,31 @@ label { color: var(--text-secondary); font-size: var(--fs-base); font-weight: 60
 .fs-card:fullscreen .bingo-number { font-size: clamp(8rem, 30vmin, 20rem) !important; }
 
 /* ==========================================================================
-   Móvil: la barra lateral se vuelve cabecera y la navegación baja al pulgar
+   Móvil: sin barra lateral; se navega con la pastilla flotante (.mobile-nav)
    ========================================================================== */
 @media (max-width: 900px) {
   /* Alto de las barras fijas: todo lo que deba esquivarlas usa estas medidas. */
   :root {
-    --head-h: calc(60px + env(safe-area-inset-top));
-    --nav-h: calc(70px + env(safe-area-inset-bottom));
+    --head-h: calc(8px + env(safe-area-inset-top));
+    --nav-h: calc(68px + env(safe-area-inset-bottom));
   }
   /* Lo enfocado o buscado con el teclado no queda detrás de las barras. */
   html { scroll-padding: calc(var(--head-h) + 0.5rem) 0 calc(var(--nav-h) + 0.5rem); }
 
-  /* La cabecera mide lo suyo aunque la herramienta tenga poco contenido. */
-  .app-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .app-shell { grid-template-columns: minmax(0, 1fr); }
 
-  .sidebar {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    min-width: 0;
-    height: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    row-gap: 0.5rem;
-    padding: calc(0.6rem + env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
-             0.65rem max(0.75rem, env(safe-area-inset-left));
-    border-right: none;
-    border-bottom: var(--border-ink) solid var(--line);
-    overflow: visible;
+  .topbar {
+    padding: calc(var(--head-h) + 0.9rem) max(1rem, env(safe-area-inset-right)) 1rem
+             max(1rem, env(safe-area-inset-left));
   }
-  .brand { padding: 0 0.25rem; }
-  /* La cabecera ya nombra la materia: en móvil basta el trazo de ECG. */
-  .brand-name { display: none; }
-
-  /* Navegación abajo, al alcance del pulgar: icono sobre texto y se desliza
-     de lado si no caben todas las herramientas. */
-  .sidebar nav {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 60;
-    display: flex;
-    flex-direction: row;
-    gap: 0.25rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+  /* Fondo para la barra de estado del iPhone: el contenido pasa por debajo. */
+  .floating-traffic-bar::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 100%;
+    height: env(safe-area-inset-top);
     background: var(--sidebar);
-    border-top: var(--border-ink) solid var(--line);
   }
-  .sidebar nav::-webkit-scrollbar { display: none; }
-  .nav-group { flex-direction: row; flex-wrap: nowrap; gap: 0.25rem; }
-  .nav-group + .nav-group { padding-left: 0.3rem; border-left: 2px dashed rgba(255, 255, 255, 0.25); }
-  .nav-group-label { display: none; }
-  .sidebar nav .tab {
-    flex-direction: column;
-    gap: 0.15rem;
-    width: auto;
-    min-width: 76px;
-    min-height: 52px;
-    padding: 0.35rem 0.4rem;
-    font-size: var(--fs-sm);
-    text-align: center;
-    justify-content: center;
-  }
-  .sidebar nav .tab.active { transform: none; }
-
-  .sidebar-foot { margin: 0 0 0 auto; padding: 0; border: none; flex-direction: row; align-items: center; }
-  .sidebar-foot .tab span { display: none; }
-  .theme-picker span { display: none; }
-  .theme-picker { padding: 0; }
-  .theme-picker select { width: 104px; min-height: 36px; padding: 0.3rem 0.5rem; font-size: var(--fs-sm) !important; }
-
-  .topbar { padding: 1.2rem 1rem 1rem; }
   /* Espacio libre para que la barra inferior no tape el final del módulo. */
   main {
     padding: 0 max(1rem, env(safe-area-inset-right)) calc(var(--nav-h) + 1.25rem)
@@ -2510,63 +2459,89 @@ select {
 .settings-grid .exam-duration { grid-column: 1 / -1; }
 
 /* ==========================================================================
-   Navegación en celular: 4 accesos fijos + «Más» (hoja con todas)
+   Navegación en celular: pastilla flotante con 4 accesos + «Más» (hoja con
+   todas) que se comprime en un botón redondo
    ========================================================================== */
 .mobile-nav, .more-sheet { display: none; }
 
 @media (max-width: 900px) {
-  .sidebar nav { display: none; }
+  .sidebar { display: none; }
 
   .mobile-nav {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: calc(10px + env(safe-area-inset-bottom));
     z-index: 60;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0.25rem;
-    padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom));
-    background: var(--sidebar);
-    border-top: var(--border-ink) solid var(--line);
-  }
-  .mnav-btn {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    max-width: calc(100vw - 20px);
+    padding: 4px;
+    background: var(--sidebar);
+    border: 2px solid var(--line);
+    border-radius: var(--radius-pill);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    transform-origin: right center;
+    animation: nav-abrir 0.2s ease-out;
+  }
+  .mobile-nav.is-compact { animation-name: nav-cerrar; }
+  @keyframes nav-abrir { from { transform: scaleX(0.3); opacity: 0; } }
+  @keyframes nav-cerrar { from { transform: scale(1.5); opacity: 0; } }
+
+  .mobile-nav button {
+    display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.15rem;
-    min-width: 0;
-    min-height: 54px;
-    padding: 0.35rem 0.1rem;
+    gap: 0.35rem;
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     border: 2px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-pill);
     background: transparent;
     color: var(--sidebar-text, #FBF6E9);
     font-family: var(--font-body);
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-size: 0.82rem;
+    font-weight: 700;
     cursor: pointer;
   }
-  .mnav-btn span {
-    max-width: 100%;
+  .mobile-nav button svg { flex: none; }
+  .mobile-nav button:focus-visible { outline: 3px dashed var(--warn); outline-offset: 2px; }
+  .mobile-nav .mnav-min { width: 32px; opacity: 0.75; }
+  /* Sólo la herramienta abierta muestra su nombre; las demás lo conservan para
+     los lectores de pantalla. */
+  .mnav-btn:not(.active, [aria-expanded='true']) span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .mobile-nav .mnav-btn.active,
+  .mobile-nav .mnav-btn[aria-expanded='true'] {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 44px;
+    padding: 0 0.55rem;
+  }
+  .mnav-btn.active span {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .mnav-btn.active {
+  .mobile-nav .mnav-btn.active,
+  .mobile-nav .mnav-open {
     background: var(--warn);
     color: #1E1E1E;
     border-color: #1E1E1E;
-    font-weight: 700;
   }
-  .mnav-btn:focus-visible { outline: 3px dashed var(--warn); outline-offset: 2px; }
 
   .more-sheet {
     position: fixed;
     inset: 0;
-    /* Debajo de la barra inferior: su botón «Cerrar» queda a la vista. */
+    /* Debajo de la pastilla: su botón «Cerrar» queda a la vista. */
     z-index: 55;
     display: flex;
     flex-direction: column;
@@ -2623,18 +2598,17 @@ select {
     cursor: pointer;
   }
   .more-item.active { background: var(--warn); color: #1E1E1E; }
+  .more-settings { display: grid; grid-template-columns: 1fr 2fr; gap: 0.5rem; align-items: center; }
+  .more-settings .theme-picker { color: var(--text); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-nav { animation: none; }
 }
 
-/* Celular acostado: la altura es lo escaso. La cabecera se va con el
-   desplazamiento y la barra inferior pone el icono junto al texto. */
+/* Celular acostado: la altura es lo escaso. */
 @media (max-width: 900px) and (max-height: 500px) {
-  :root {
-    --head-h: env(safe-area-inset-top);
-    --nav-h: calc(52px + env(safe-area-inset-bottom));
-  }
-  .sidebar { position: relative; }
-  .mobile-nav { padding-top: 0.2rem; padding-bottom: calc(0.2rem + env(safe-area-inset-bottom)); }
-  .mnav-btn { flex-direction: row; gap: 0.4rem; min-height: 44px; padding-block: 0.2rem; }
+  :root { --nav-h: calc(60px + env(safe-area-inset-bottom)); }
+  .mobile-nav { bottom: calc(4px + env(safe-area-inset-bottom)); }
   .more-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 0.5rem; }
   .more-item { min-height: 58px; }
 }

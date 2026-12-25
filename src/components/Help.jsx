@@ -175,12 +175,12 @@ const EXTRAS = [
   {
     icon: '🔊',
     title: 'Sonido',
-    body: 'El botón “Sonido”, al pie del menú, silencia o activa toda la app.',
+    body: 'El botón “Sonido”, al pie del menú (en celular, dentro de “Más”), silencia o activa toda la app.',
   },
   {
     icon: '🎨',
     title: 'Colores',
-    body: 'Con “Tema”, al pie del menú, eliges la combinación que mejor se vea en tu proyector.',
+    body: 'Con “Tema”, al pie del menú (en celular, dentro de “Más”), eliges la combinación que mejor se vea en tu proyector.',
   },
   {
     icon: '✏️',
