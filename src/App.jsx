@@ -2,12 +2,13 @@ import React, { useState, lazy, Suspense, useEffect, useMemo, useRef } from 'rea
 import { usePersistence } from './hooks/usePersistence';
 import { AudioProvider, useAudio } from './components/AudioContext';
 import LiveClass from './components/LiveClass';
+import MobileNav from './components/MobileNav';
 import RedCode from './components/RedCode';
 import Welcome, { WELCOME_KEY } from './components/Welcome';
 import { esListaDemo } from './utils/participacion';
 import {
   Activity, Trophy, Shuffle, Users, Dices, ClipboardCheck, ListChecks, Save,
-  Disc3, Grid3x3, Zap, Hand, CircleHelp, Lightbulb, LayoutGrid, X, Volume2, VolumeX,
+  Disc3, Grid3x3, Zap, Hand, CircleHelp, Lightbulb, Volume2, VolumeX,
 } from 'lucide-react';
 
 // Only the landing tab (LiveClass) is eagerly imported. Every other tab is
@@ -141,12 +142,12 @@ const EditableText = ({ value, placeholder, label, className, onSave }) => {
   );
 };
 
-const SoundToggle = () => {
+const SoundToggle = ({ className = 'tab sound-toggle', size = 18 }) => {
   const { muted, toggleMute } = useAudio();
   const Icon = muted ? VolumeX : Volume2;
   return (
-    <button type="button" className="tab sound-toggle" aria-pressed={!muted} aria-label="Sonido de la app" onClick={toggleMute}>
-      <Icon size={18} strokeWidth={2} aria-hidden />
+    <button type="button" className={className} aria-pressed={!muted} aria-label="Sonido de la app" onClick={toggleMute}>
+      <Icon size={size} strokeWidth={2} aria-hidden />
       <span>{muted ? 'Sin sonido' : 'Sonido'}</span>
     </button>
   );
@@ -252,7 +253,13 @@ const App = () => {
     if (!moreOpen) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') setMoreOpen(false); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Con la hoja abierta, deslizar no debe mover la página de atrás.
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
   }, [moreOpen]);
 
   const activeLabel = ALL_TABS.find(t => t.id === activeTab)?.label || '';
@@ -299,6 +306,16 @@ const App = () => {
     </button>
   );
 
+  // En escritorio va al pie del menú; en celular, dentro de «Más».
+  const themePicker = (
+    <label className="theme-picker">
+      <span>Tema</span>
+      <select value={theme} onChange={(e) => updateTheme(e.target.value)} aria-label="Tema visual">
+        {THEMES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+      </select>
+    </label>
+  );
+
   return (
     <AudioProvider>
       <div className={`app-container ${theme}`}>
@@ -326,52 +343,22 @@ const App = () => {
           <div className="sidebar-foot">
             {renderTab(HELP_TAB)}
             <SoundToggle />
-            <label className="theme-picker">
-              <span>Tema</span>
-              <select value={theme} onChange={(e) => updateTheme(e.target.value)} aria-label="Tema visual">
-                {THEMES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-              </select>
-            </label>
+            {themePicker}
           </div>
         </aside>
 
         {showWelcome && <Welcome onClose={closeWelcome} />}
 
         {/* Navegación de celular (oculta en escritorio por CSS). */}
-        <nav className="mobile-nav" aria-label="Herramientas (celular)">
-          {MOBILE_PRIMARY.map(id => {
-            const { label, Icon } = ALL_TABS.find(t => t.id === id);
-            return (
-              <button
-                key={id}
-                type="button"
-                className={`mnav-btn${activeTab === id ? ' active' : ''}`}
-                aria-current={activeTab === id ? 'page' : undefined}
-                onClick={() => openTab(id)}
-              >
-                <Icon size={20} strokeWidth={2} aria-hidden />
-                <span>{MOBILE_SHORT[id] || label}</span>
-              </button>
-            );
-          })}
-          {(() => {
-            // Si la herramienta abierta vive en «Más», el botón la nombra.
-            const other = MOBILE_PRIMARY.includes(activeTab) ? null : ALL_TABS.find(t => t.id === activeTab);
-            const Icon = moreOpen ? X : (other ? other.Icon : LayoutGrid);
-            return (
-              <button
-                type="button"
-                className={`mnav-btn${other && !moreOpen ? ' active' : ''}`}
-                aria-expanded={moreOpen}
-                aria-haspopup="dialog"
-                onClick={() => setMoreOpen(o => !o)}
-              >
-                <Icon size={20} strokeWidth={2} aria-hidden />
-                <span>{moreOpen ? 'Cerrar' : (other ? (MOBILE_SHORT[other.id] || other.label) : 'Más')}</span>
-              </button>
-            );
-          })()}
-        </nav>
+        <MobileNav
+          tabs={ALL_TABS}
+          primary={MOBILE_PRIMARY}
+          short={MOBILE_SHORT}
+          activeTab={activeTab}
+          onOpen={openTab}
+          moreOpen={moreOpen}
+          onToggleMore={() => setMoreOpen(o => !o)}
+        />
         {moreOpen && (
           <div className="more-sheet" role="dialog" aria-modal="true" aria-label="Todas las herramientas">
             <button type="button" className="more-backdrop" aria-label="Cerrar" onClick={() => setMoreOpen(false)} />
@@ -395,6 +382,11 @@ const App = () => {
                   </div>
                 </div>
               ))}
+              <div className="more-group-label">Ajustes</div>
+              <div className="more-settings">
+                <SoundToggle className="more-item" size={22} />
+                {themePicker}
+              </div>
             </div>
           </div>
         )}
