@@ -199,6 +199,19 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
     const [feedback, setFeedback] = useState(null);
     const [showPaste, setShowPaste] = useState(false);
     const [showMusicMenu, setShowMusicMenu] = useState(false);
+    const musicMenuRef = useRef(null);
+    // El panel de música se cierra tocando fuera o con Esc.
+    useEffect(() => {
+        if (!showMusicMenu) return undefined;
+        const onDown = (e) => { if (!musicMenuRef.current?.contains(e.target)) setShowMusicMenu(false); };
+        const onKey = (e) => { if (e.key === 'Escape') setShowMusicMenu(false); };
+        document.addEventListener('pointerdown', onDown);
+        window.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('pointerdown', onDown);
+            window.removeEventListener('keydown', onKey);
+        };
+    }, [showMusicMenu]);
 
     // Game show settings
     const [settings, setSettings] = useState(cargarAjustes);
@@ -1126,7 +1139,7 @@ const GroupExam = ({ pickerItems = [], isActive = true }) => {
                 <div className="row exam-head">
                     <h2>{isStage && currentQuestion >= 0 ? `Pregunta ${currentQuestion + 1} / ${exam.questions.length}` : setupPhase === 'upload' ? 'Preparar examen' : 'Examen grupal'}</h2>
                     <div className="groupexam-1" >
-                        <div className="groupexam-2" >
+                        <div className="groupexam-2" ref={musicMenuRef}>
                             <button
                                 className="btn"
                                 aria-expanded={showMusicMenu}

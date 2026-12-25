@@ -252,7 +252,13 @@ const App = () => {
     if (!moreOpen) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') setMoreOpen(false); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // Con la hoja abierta, deslizar no debe mover la página de atrás.
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
   }, [moreOpen]);
 
   const activeLabel = ALL_TABS.find(t => t.id === activeTab)?.label || '';

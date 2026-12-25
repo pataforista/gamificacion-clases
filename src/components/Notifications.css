@@ -70,3 +70,13 @@
     font-size: 1.5rem;
     opacity: 0;
 }
+
+/* Celular: los avisos salen bajo la cabecera, sin tapar sus botones. */
+@media (max-width: 900px) {
+    .notification-container {
+        top: calc(var(--head-h) + 12px);
+        left: 12px;
+        right: 12px;
+        align-items: flex-end;
+    }
+}

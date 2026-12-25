@@ -715,7 +715,16 @@ label { color: var(--text-secondary); font-size: var(--fs-base); font-weight: 60
    Móvil: la barra lateral se vuelve cabecera y la navegación baja al pulgar
    ========================================================================== */
 @media (max-width: 900px) {
-  .app-shell { grid-template-columns: minmax(0, 1fr); }
+  /* Alto de las barras fijas: todo lo que deba esquivarlas usa estas medidas. */
+  :root {
+    --head-h: calc(60px + env(safe-area-inset-top));
+    --nav-h: calc(70px + env(safe-area-inset-bottom));
+  }
+  /* Lo enfocado o buscado con el teclado no queda detrás de las barras. */
+  html { scroll-padding: calc(var(--head-h) + 0.5rem) 0 calc(var(--nav-h) + 0.5rem); }
+
+  /* La cabecera mide lo suyo aunque la herramienta tenga poco contenido. */
+  .app-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 
   .sidebar {
     position: sticky;
@@ -728,7 +737,8 @@ label { color: var(--text-secondary); font-size: var(--fs-base); font-weight: 60
     align-items: center;
     gap: 0.5rem;
     row-gap: 0.5rem;
-    padding: 0.6rem 0.75rem 0.65rem;
+    padding: calc(0.6rem + env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+             0.65rem max(0.75rem, env(safe-area-inset-left));
     border-right: none;
     border-bottom: var(--border-ink) solid var(--line);
     overflow: visible;
@@ -779,7 +789,10 @@ label { color: var(--text-secondary); font-size: var(--fs-base); font-weight: 60
 
   .topbar { padding: 1.2rem 1rem 1rem; }
   /* Espacio libre para que la barra inferior no tape el final del módulo. */
-  main { padding: 0 1rem calc(5.5rem + env(safe-area-inset-bottom)); }
+  main {
+    padding: 0 max(1rem, env(safe-area-inset-right)) calc(var(--nav-h) + 1.25rem)
+             max(1rem, env(safe-area-inset-left));
+  }
   .card { box-shadow: var(--shadow-sm); }
 }
 
@@ -1402,7 +1415,7 @@ label { color: var(--text-secondary); font-size: var(--fs-base); font-weight: 60
 
 .help-extras {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: 1.1rem;
 }
 
@@ -1450,10 +1463,13 @@ label { color: var(--text-secondary); font-size: var(--fs-base); font-weight: 60
 }
 
 /* Compact layout for iPad landscape and projectors (short viewport height) */
-@media (max-height: 820px) {
+@media (min-width: 901px) and (max-height: 820px) {
+  /* Sólo escritorio: en celular `main` reserva el hueco de la barra inferior. */
   main {
     padding: 1rem 2rem;
   }
+}
+@media (max-height: 820px) {
   header {
     padding: 1rem 0;
   }
@@ -1468,7 +1484,7 @@ label { color: var(--text-secondary); font-size: var(--fs-base); font-weight: 60
 /* Floating Traffic Header */
 .floating-traffic-bar {
   position: fixed;
-  top: 0;
+  top: env(safe-area-inset-top);
   left: 0;
   right: 0;
   height: 8px;
@@ -2564,9 +2580,12 @@ select {
   }
   .more-panel {
     position: relative;
-    max-height: 80vh;
+    max-height: calc(100vh - var(--head-h));
+    max-height: calc(100dvh - var(--head-h));
     overflow-y: auto;
-    padding: 1rem 1rem calc(5.4rem + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+    padding: 0.8rem max(1rem, env(safe-area-inset-right)) calc(var(--nav-h) + 0.5rem)
+             max(1rem, env(safe-area-inset-left));
     background: var(--bg-secondary);
     color: var(--text);
     border-top: var(--border-ink) solid var(--line);
@@ -2590,8 +2609,8 @@ select {
     align-items: center;
     justify-content: center;
     gap: 0.3rem;
-    min-height: 74px;
-    padding: 0.5rem 0.3rem;
+    min-height: 66px;
+    padding: 0.4rem 0.3rem;
     border: 2px solid var(--line);
     border-radius: var(--radius-sm);
     background: var(--bg-tint);
@@ -2604,6 +2623,20 @@ select {
     cursor: pointer;
   }
   .more-item.active { background: var(--warn); color: #1E1E1E; }
+}
+
+/* Celular acostado: la altura es lo escaso. La cabecera se va con el
+   desplazamiento y la barra inferior pone el icono junto al texto. */
+@media (max-width: 900px) and (max-height: 500px) {
+  :root {
+    --head-h: env(safe-area-inset-top);
+    --nav-h: calc(52px + env(safe-area-inset-bottom));
+  }
+  .sidebar { position: relative; }
+  .mobile-nav { padding-top: 0.2rem; padding-bottom: calc(0.2rem + env(safe-area-inset-bottom)); }
+  .mnav-btn { flex-direction: row; gap: 0.4rem; min-height: 44px; padding-block: 0.2rem; }
+  .more-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 0.5rem; }
+  .more-item { min-height: 58px; }
 }
 
 /* ==========================================================================
@@ -4074,3 +4107,26 @@ select.pill,
   .row.range-row > .btn { flex: 1 1 0; width: auto; padding-inline: 0.2rem; white-space: nowrap; }
 }
 .dice-form > .btn { flex: 1 1 110px; }
+
+/* Celular: el panel de música del examen es una hoja sobre la barra inferior,
+   con su propio desplazamiento, para no quedar cortado ni tapar el menú. */
+@media (max-width: 900px) {
+  .groupexam-3 {
+    position: fixed;
+    top: auto;
+    right: max(0.75rem, env(safe-area-inset-right));
+    width: min(100vw - 1.5rem, 340px);
+    bottom: calc(var(--nav-h) + 0.6rem);
+    max-height: calc(100vh - var(--head-h) - var(--nav-h) - 1.2rem);
+    max-height: calc(100dvh - var(--head-h) - var(--nav-h) - 1.2rem);
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* En el juego no hay barra inferior que esquivar. */
+  .exam-stage .groupexam-3 { bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+  .card.exam-stage {
+    padding: calc(0.75rem + env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+             calc(0.75rem + env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  }
+}
